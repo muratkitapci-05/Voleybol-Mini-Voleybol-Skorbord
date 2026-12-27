@@ -686,7 +686,7 @@
         <div class="bench-row" id="benchB" style="display:none;"></div>
       </div>
     </section>
-    <div class="court-hint">Oyuncu değişikliği için simgeye <b>uzun basın</b> • Yer değiştirmek için sırayla dokunun</div>
+    <div class="court-hint">Oyuncu değişikliği için simgeye <b>bir defa dokunun</b></div>
   </main>
 
   <!-- Set End Confirmation Modal (at 25 points) -->
@@ -1076,11 +1076,10 @@
           div.appendChild(nameEl);
         }
 
-        attachLongPress(
-          div,
-          () => handlePlayerClick(teamKey, idx),
-          () => openSubModal(teamKey, idx)
-        );
+        div.onclick = (e) => {
+          e.stopPropagation();
+          openSubModal(teamKey, idx);
+        };
         grid.appendChild(div);
       });
 

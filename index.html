@@ -778,6 +778,21 @@
     </div>
   </div>
 
+  <!-- Match History Modal -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal">
+      <h2>
+        <span>Geçmiş Maçlar</span>
+        <button class="icon-btn" id="closeHistory" title="Kapat">✕</button>
+      </h2>
+      <div class="report-preview" id="historyList" style="max-height:360px;"></div>
+      <div class="grid-2">
+        <button class="btn btn-danger" id="clearHistoryBtn">Geçmişi Temizle</button>
+        <button class="btn btn-secondary" id="closeHistoryBtn2">Kapat</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
@@ -852,8 +867,9 @@
       </div>
 
       <div style="display:flex; gap:8px; justify-content:space-between; margin-top:4px;">
-        <button class="btn btn-danger" id="resetMatchBtn">Maçı Sıfırla</button>
-        <button class="btn btn-primary" id="saveSettingsBtn">Kaydet</button>
+        <button class="btn btn-secondary" id="openHistoryBtn" type="button">Geçmiş</button>
+        <button class="btn btn-danger" id="resetMatchBtn" type="button">Sıfırla</button>
+        <button class="btn btn-primary" id="saveSettingsBtn" type="button">Kaydet</button>
       </div>
     </div>
   </div>
@@ -1219,10 +1235,21 @@
 
     // SET END MODAL (AT 25 POINTS)
     const setEndModal = document.getElementById('setEndModal');
-    function openSetEndPrompt(teamName) {
-      const nextSet = currentSetNo() + 1;
-      document.getElementById('setEndTitle').textContent = `${teamName} Seti Kazandı! (${state.teamA.score}-${state.teamB.score})`;
-      document.getElementById('setEndText').textContent = `${nextSet}. sete geçilsin mi?`;
+    function openSetEndPrompt(teamKey) {
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      const targetSets = state.mode === 'mini' ? 2 : 3;
+      const isMatchWin = (team.sets + 1) >= targetSets;
+      const confirmBtn = document.getElementById('setEndConfirm');
+      if (isMatchWin) {
+        document.getElementById('setEndTitle').textContent = `${team.name} Maçı Kazandı! (${state.teamA.score}-${state.teamB.score})`;
+        document.getElementById('setEndText').textContent = 'Maçı kaydet ve bitir?';
+        confirmBtn.textContent = 'Kaydet ve Bitir';
+      } else {
+        const nextSet = currentSetNo() + 1;
+        document.getElementById('setEndTitle').textContent = `${team.name} Seti Kazandı! (${state.teamA.score}-${state.teamB.score})`;
+        document.getElementById('setEndText').textContent = `${nextSet}. sete geçilsin mi?`;
+        confirmBtn.textContent = 'Evet, Geç';
+      }
       setEndModal.classList.add('open');
     }
     const matchEndModal = document.getElementById('matchEndModal');
@@ -1275,6 +1302,7 @@
 
       const targetSets = state.mode === 'mini' ? 2 : 3;
       if (state.teamA.sets >= targetSets || state.teamB.sets >= targetSets) {
+        saveMatchToHistory();
         openMatchEndModal(winnerName);
         return;
       }
@@ -1445,7 +1473,7 @@
         : (state.teamA.sets === 2 && state.teamB.sets === 2);
       const setTarget = isTieBreak ? 15 : 25;
       if (delta > 0 && team.score >= setTarget && (team.score - other.score) >= 2) {
-        openSetEndPrompt(team.name);
+        openSetEndPrompt(teamKey);
       }
     }
 
@@ -1869,6 +1897,59 @@
       saveState();
       render();
       modal.classList.remove('open');
+    };
+
+    const HISTORY_KEY = 'voleybol_mac_gecmisi_v1';
+    function getSavedMatches() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
+    }
+    function saveMatchToHistory() {
+      const list = getSavedMatches();
+      const now = new Date();
+      list.unshift({
+        date: now.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }),
+        mode: state.mode === 'mini' ? 'Mini Voleybol' : 'Standart (6x6)',
+        teamA: state.teamA.name,
+        teamB: state.teamB.name,
+        setsA: state.teamA.sets,
+        setsB: state.teamB.sets,
+        setsHistory: [...state.setsHistory],
+        duration: formatTime(state.elapsedSeconds)
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 50)));
+    }
+    const historyModal = document.getElementById('historyModal');
+    function openHistoryModal() {
+      const list = getSavedMatches();
+      const el = document.getElementById('historyList');
+      el.innerHTML = '';
+      if (!list.length) {
+        el.textContent = 'Henüz kaydedilmiş geçmiş maç yok.';
+      } else {
+        list.forEach(m => {
+          const setsText = (m.setsHistory || []).map((s, i) => `${i + 1}.S: ${s.a}-${s.b}`).join(' | ');
+          const card = document.createElement('div');
+          card.style.padding = '8px 6px';
+          card.style.borderBottom = '1px solid rgba(255,255,255,0.1)';
+          card.innerHTML =
+            `<div style="font-weight:700; color:var(--text);">${m.teamA} ${m.setsA} - ${m.setsB} ${m.teamB}</div>` +
+            `<div style="font-size:0.74rem; color:var(--muted);">${m.date} • ${m.mode} • ${m.duration}</div>` +
+            `<div style="font-size:0.75rem; color:var(--accent); margin-top:2px;">${setsText}</div>`;
+          el.appendChild(card);
+        });
+      }
+      historyModal.classList.add('open');
+    }
+    document.getElementById('openHistoryBtn').onclick = () => {
+      modal.classList.remove('open');
+      openHistoryModal();
+    };
+    document.getElementById('closeHistory').onclick = () => historyModal.classList.remove('open');
+    document.getElementById('closeHistoryBtn2').onclick = () => historyModal.classList.remove('open');
+    document.getElementById('clearHistoryBtn').onclick = () => {
+      if (!confirm('Tüm geçmiş maç kayıtları silinsin mi?')) return;
+      localStorage.removeItem(HISTORY_KEY);
+      openHistoryModal();
     };
 
     if ('serviceWorker' in navigator) {

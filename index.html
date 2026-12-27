@@ -701,6 +701,41 @@
     </div>
   </div>
 
+  <!-- Mini Volleyball Set 3 Group Selector Modal -->
+  <div class="modal-backdrop" id="miniSet3Modal">
+    <div class="modal compact" style="max-width:380px;">
+      <h2 style="justify-content:center; color:var(--accent);">3. Set Başlangıç Grubu</h2>
+      <div class="hint">Beraberlik (1-1) durumunda her takım için sahaya çıkacak 4'lü grubu seçin:</div>
+      <div class="field" style="text-align:left;">
+        <label for="set3GroupA" id="set3LabelA">1. Takım Başlangıç Grubu</label>
+        <select id="set3GroupA">
+          <option value="0">1. Seçenek: 1 - 2 - 3 - 4</option>
+          <option value="1">2. Seçenek: 2 - 3 - 4 - 5</option>
+          <option value="2">3. Seçenek: 3 - 4 - 5 - 6</option>
+          <option value="3">4. Seçenek: 4 - 5 - 6 - 7</option>
+          <option value="4">5. Seçenek: 5 - 6 - 7 - 8</option>
+          <option value="5">6. Seçenek: 6 - 7 - 8 - 1</option>
+          <option value="6">7. Seçenek: 7 - 8 - 1 - 2</option>
+          <option value="7">8. Seçenek: 8 - 1 - 2 - 3</option>
+        </select>
+      </div>
+      <div class="field" style="text-align:left;">
+        <label for="set3GroupB" id="set3LabelB">2. Takım Başlangıç Grubu</label>
+        <select id="set3GroupB">
+          <option value="0">1. Seçenek: 1 - 2 - 3 - 4</option>
+          <option value="1">2. Seçenek: 2 - 3 - 4 - 5</option>
+          <option value="2">3. Seçenek: 3 - 4 - 5 - 6</option>
+          <option value="3">4. Seçenek: 4 - 5 - 6 - 7</option>
+          <option value="4">5. Seçenek: 5 - 6 - 7 - 8</option>
+          <option value="5">6. Seçenek: 6 - 7 - 8 - 1</option>
+          <option value="6">7. Seçenek: 7 - 8 - 1 - 2</option>
+          <option value="7">8. Seçenek: 8 - 1 - 2 - 3</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="applySet3GroupsBtn" style="margin-top:4px;">3. Seti Başlat</button>
+    </div>
+  </div>
+
   <!-- Match End Modal -->
   <div class="modal-backdrop" id="matchEndModal">
     <div class="modal compact">
@@ -1242,8 +1277,51 @@
       const targetSets = state.mode === 'mini' ? 2 : 3;
       if (state.teamA.sets >= targetSets || state.teamB.sets >= targetSets) {
         openMatchEndModal(winnerName);
+        return;
+      }
+
+      if (state.mode === 'mini') {
+        const nextSetNo = state.setsHistory.length + 1;
+        if (nextSetNo === 2) {
+          // 2. set: 1-4 ile 5-8 otomatik yer değiştirir
+          [state.teamA, state.teamB].forEach(t => {
+            const first4 = t.lineup.slice(0, 4);
+            const next4 = t.lineup.slice(4, 8);
+            t.lineup = [...next4, ...first4];
+            t.miniRotCount = 0;
+          });
+          saveState();
+          render();
+        } else if (nextSetNo === 3) {
+          // 3. set (1-1 beraberlik): 8 seçenekli başlangıç grubu penceresini aç
+          document.getElementById('set3LabelA').textContent = `${state.teamA.name} Başlangıç Grubu`;
+          document.getElementById('set3LabelB').textContent = `${state.teamB.name} Başlangıç Grubu`;
+          document.getElementById('miniSet3Modal').classList.add('open');
+        }
       }
     }
+
+    document.getElementById('applySet3GroupsBtn').onclick = () => {
+      const startA = Number(document.getElementById('set3GroupA').value) || 0;
+      const startB = Number(document.getElementById('set3GroupB').value) || 0;
+      function buildCyclicLineup(baseRosterIds, startIdx) {
+        const res = [];
+        for (let i = 0; i < 8; i++) {
+          res.push(baseRosterIds[(startIdx + i) % 8]);
+        }
+        return res;
+      }
+      // İlk 8 oyuncu ID'sini (0..7) temel alarak seçilen döngüsel sırayı uygula
+      const baseIds = [0, 1, 2, 3, 4, 5, 6, 7];
+      state.teamA.lineup = buildCyclicLineup(baseIds, startA);
+      state.teamB.lineup = buildCyclicLineup(baseIds, startB);
+      state.teamA.miniRotCount = 0;
+      state.teamB.miniRotCount = 0;
+      state.serveStreak = 0;
+      saveState();
+      document.getElementById('miniSet3Modal').classList.remove('open');
+      render();
+    };
     document.getElementById('setEndCancel').onclick = () => setEndModal.classList.remove('open');
     document.getElementById('setEndConfirm').onclick = () => {
       setEndModal.classList.remove('open');

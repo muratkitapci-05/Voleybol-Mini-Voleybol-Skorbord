@@ -42,11 +42,11 @@
 
     .app {
       width: 100%;
-      max-width: 520px;
+      max-width: 100%;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 8px 2px 10px;
+      padding: 6px 0 8px;
       gap: 8px;
       background: var(--bg);
     }
@@ -322,9 +322,10 @@
     .players-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px 6px;
+      gap: 14px 20px;
       justify-items: center;
       align-items: start;
+      padding: 4px 10px;
       flex: 1;
     }
 
@@ -844,6 +845,10 @@
             <label for="ruleTimeoutCount">Mola Sayısı (Set Başı)</label>
             <input type="number" id="ruleTimeoutCount" min="0" max="5" value="2" />
           </div>
+          <div class="field">
+            <label for="ruleWinSets">Kaç Sette Biter</label>
+            <input type="number" id="ruleWinSets" min="1" max="5" value="3" />
+          </div>
         </div>
 
         <div class="grid-2">
@@ -943,7 +948,7 @@
       serving: 'A',
       serveStreak: 0,
       firstServerOfSet: 'A',
-      rules: { players: 6, setTarget: 25, tieBreak: 15, timeoutSec: 30, timeoutCount: 2 },
+      rules: { players: 6, setTarget: 25, tieBreak: 15, timeoutSec: 30, timeoutCount: 2, winSets: 3 },
       setsHistory: [],
       matchLog: [],
       elapsedSeconds: 0,
@@ -1270,7 +1275,7 @@
     const setEndModal = document.getElementById('setEndModal');
     function openSetEndPrompt(teamKey) {
       const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
-      const targetSets = state.mode === 'mini' ? 2 : 3;
+      const targetSets = (state.rules && state.rules.winSets) || (state.mode === 'mini' ? 2 : 3);
       const isMatchWin = (team.sets + 1) >= targetSets;
       const confirmBtn = document.getElementById('setEndConfirm');
       if (isMatchWin) {
@@ -1342,7 +1347,7 @@
       saveState();
       render();
 
-      const targetSets = state.mode === 'mini' ? 2 : 3;
+      const targetSets = (state.rules && state.rules.winSets) || (state.mode === 'mini' ? 2 : 3);
       if (state.teamA.sets >= targetSets || state.teamB.sets >= targetSets) {
         saveMatchToHistory();
         openMatchEndModal(winnerName);
@@ -1407,7 +1412,7 @@
       document.getElementById('scoreB').textContent = pad2(state.teamB.score);
 
       const sA = state.teamA.score, sB = state.teamB.score;
-      const targetSets = state.mode === 'mini' ? 2 : 3;
+      const targetSets = (state.rules && state.rules.winSets) || (state.mode === 'mini' ? 2 : 3);
       const isTieBreak = state.mode === 'mini'
         ? (state.teamA.sets === 1 && state.teamB.sets === 1)
         : (state.teamA.sets === 2 && state.teamB.sets === 2);
@@ -1938,10 +1943,12 @@
     }
     document.getElementById('modeBtnStandard').onclick = () => {
       document.getElementById('rulePlayers').value = 6;
+      document.getElementById('ruleWinSets').value = 3;
       setModeUI('standard');
     };
     document.getElementById('modeBtnMini').onclick = () => {
       document.getElementById('rulePlayers').value = 4;
+      document.getElementById('ruleWinSets').value = 2;
       setModeUI('mini');
     };
 
@@ -2032,6 +2039,7 @@
       document.getElementById('ruleTieBreak').value = r.tieBreak;
       document.getElementById('ruleTimeoutSec').value = r.timeoutSec;
       document.getElementById('ruleTimeoutCount').value = r.timeoutCount;
+      document.getElementById('ruleWinSets').value = r.winSets || (state.mode === 'mini' ? 2 : 3);
       setModeUI(state.mode);
       document.getElementById('inputNameA').value = state.teamA.name;
       document.getElementById('inputNameB').value = state.teamB.name;
@@ -2056,7 +2064,8 @@
         setTarget: Math.max(5, Number(document.getElementById('ruleSetTarget').value) || 25),
         tieBreak: Math.max(5, Number(document.getElementById('ruleTieBreak').value) || 15),
         timeoutSec: Math.max(5, Number(document.getElementById('ruleTimeoutSec').value) || 30),
-        timeoutCount: Math.max(0, Number(document.getElementById('ruleTimeoutCount').value) || 2)
+        timeoutCount: Math.max(0, Number(document.getElementById('ruleTimeoutCount').value) || 2),
+        winSets: Math.max(1, Number(document.getElementById('ruleWinSets').value) || 3)
       };
       state.teamA.name = document.getElementById('inputNameA').value.trim() || '1. Takım';
       state.teamB.name = document.getElementById('inputNameB').value.trim() || '2. Takım';

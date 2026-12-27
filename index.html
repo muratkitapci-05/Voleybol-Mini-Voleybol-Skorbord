@@ -500,9 +500,13 @@
     }
     .roster-row {
       display: grid;
-      grid-template-columns: 28px 62px 1fr;
-      gap: 6px;
+      grid-template-columns: 22px 46px 1fr 1fr 96px;
+      gap: 4px;
       align-items: center;
+    }
+    .roster-row input, .roster-row select {
+      padding: 6px 5px !important;
+      font-size: 0.76rem !important;
     }
     .roster-idx {
       font-size: 0.75rem;
@@ -902,7 +906,9 @@
       return Array.from({ length: 12 }, (_, i) => ({
         id: i,
         num: String(i + 1),
-        name: ''
+        name: '',
+        surname: '',
+        position: ''
       }));
     }
 
@@ -1865,10 +1871,24 @@
       const list = activeRosterTeam === 'A' ? editRosterA : editRosterB;
       const container = document.getElementById('rosterEditor');
       container.innerHTML = '';
+
+      const head = document.createElement('div');
+      head.className = 'roster-row';
+      head.style.fontSize = '0.68rem';
+      head.style.color = 'var(--muted)';
+      head.style.fontWeight = '700';
+      head.innerHTML = '<span>#</span><span>No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span>';
+      container.appendChild(head);
+
+      const positions = ['', 'Pasör', 'Pasör Çaprazı', 'Smaçör', 'Libero'];
+
       list.forEach((p, idx) => {
+        if (p.surname === undefined) p.surname = '';
+        if (p.position === undefined) p.position = '';
+
         const row = document.createElement('div');
         row.className = 'roster-row';
-        row.innerHTML = `<span class="roster-idx">${idx + 1}.</span>`;
+        row.innerHTML = `<span class="roster-idx">${idx + 1}</span>`;
 
         const numInput = document.createElement('input');
         numInput.type = 'text';
@@ -1879,11 +1899,29 @@
         const nameInput = document.createElement('input');
         nameInput.type = 'text';
         nameInput.value = p.name;
-        nameInput.placeholder = `Oyuncu ${idx + 1} adı (opsiyonel)`;
+        nameInput.placeholder = 'İsim';
         nameInput.oninput = () => { p.name = nameInput.value; };
+
+        const surnameInput = document.createElement('input');
+        surnameInput.type = 'text';
+        surnameInput.value = p.surname;
+        surnameInput.placeholder = 'Soyisim';
+        surnameInput.oninput = () => { p.surname = surnameInput.value; };
+
+        const posSelect = document.createElement('select');
+        positions.forEach(pos => {
+          const opt = document.createElement('option');
+          opt.value = pos;
+          opt.textContent = pos || 'Mevki';
+          if (p.position === pos) opt.selected = true;
+          posSelect.appendChild(opt);
+        });
+        posSelect.onchange = () => { p.position = posSelect.value; };
 
         row.appendChild(numInput);
         row.appendChild(nameInput);
+        row.appendChild(surnameInput);
+        row.appendChild(posSelect);
         container.appendChild(row);
       });
     }

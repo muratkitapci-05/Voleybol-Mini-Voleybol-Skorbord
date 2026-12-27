@@ -290,12 +290,22 @@
       border: 2px solid rgba(255,255,255,0.9);
     }
     .court-half {
-      padding: 12px 8px;
+      padding: 12px 6px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
+    .court-half.mini-layout {
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 4px;
+    }
+    .court-half.mini-layout.a .bench-row { order: 0; }
+    .court-half.mini-layout.a .players-grid { order: 1; }
+    .court-half.mini-layout.b .players-grid { order: 0; }
+    .court-half.mini-layout.b .bench-row { order: 1; }
     .court-half.a {
       background: var(--team-a-bg);
       border-right: 3px solid rgba(255,255,255,0.95);
@@ -314,15 +324,19 @@
     }
 
     .bench-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      padding-top: 8px;
-      border-top: 1px dashed rgba(255,255,255,0.45);
-      justify-items: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 3px;
+      border-right: 1px dashed rgba(255,255,255,0.45);
+      min-width: 42px;
+      align-self: stretch;
     }
     .court-half.b .bench-row {
-      border-top-color: rgba(0,0,0,0.22);
+      border-right: none;
+      border-left: 1px dashed rgba(0,0,0,0.22);
     }
 
     .player {
@@ -1035,9 +1049,11 @@
         grid.appendChild(div);
       });
 
+      const halfEl = document.getElementById('court' + teamKey);
       if (state.mode === 'mini') {
-        bench.style.display = 'grid';
-        const benchIndices = teamKey === 'A' ? [4, 5, 6, 7] : [7, 6, 5, 4];
+        halfEl.classList.add('mini-layout');
+        bench.style.display = 'flex';
+        const benchIndices = teamKey === 'A' ? [7, 6, 5, 4] : [4, 5, 6, 7];
         benchIndices.forEach((realIdx) => {
           const pid = team.lineup[realIdx];
           const p = getPlayer(team, pid);
@@ -1060,6 +1076,7 @@
           bench.appendChild(div);
         });
       } else {
+        halfEl.classList.remove('mini-layout');
         bench.style.display = 'none';
       }
     }
@@ -1384,19 +1401,21 @@
       if (state.mode === 'mini') {
         const rc = team.miniRotCount || 0;
         if (cw && rc >= 3) {
-          // 4. dönüşten itibaren: servisteki (pos1) çıkar, sıradaki yedek (5,6,7,8) servise girer
-          const exiting = team.lineup[0];
+          // 2 numaralı bölgedeki (lineup[1]) bench sonuna çıkar,
+          // bench başındaki (lineup[4]) 1 numaraya (servise) girer.
+          const exiting = team.lineup[1];
           const entering = team.lineup[4];
+          const oldP1 = team.lineup[0];
+          const oldP3 = team.lineup[2];
+          const oldP4 = team.lineup[3];
           team.lineup[0] = entering;
+          team.lineup[1] = oldP3;
+          team.lineup[2] = oldP4;
+          team.lineup[3] = oldP1;
           team.lineup[4] = team.lineup[5];
           team.lineup[5] = team.lineup[6];
           team.lineup[6] = team.lineup[7];
           team.lineup[7] = exiting;
-          // Kalan saha oyuncuları bir adım saat yönünde kayar
-          const p2 = team.lineup[1], p3 = team.lineup[2], p4 = team.lineup[3];
-          team.lineup[1] = p3;
-          team.lineup[2] = p4;
-          team.lineup[3] = p2;
           team.miniRotCount = rc + 1;
         } else {
           // İlk 3 dönüş: 1 numara saat yönünde 4 -> 3 -> 2 -> 1 döner

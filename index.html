@@ -1663,57 +1663,151 @@
     document.getElementById('exportBtn').onclick = openReportModal;
     document.getElementById('closeReport').onclick = () => reportModal.classList.remove('open');
 
-    document.getElementById('downloadPngBtn').onclick = () => {
-      const lines = state.matchLog.map(e =>
-        `S${e.setNo} | ${pad2(e.scoreA)}-${pad2(e.scoreB)} | ${e.text} (${e.time})`
-      );
-      if (!lines.length) lines.push('Henüz kayıtlı sayı veya oyuncu değişikliği yok.');
+    function buildSetTimelines() {
+      const setsMap = {};
+      state.matchLog.forEach(e => {
+        const sNo = e.setNo || 1;
+        if (!setsMap[sNo]) setsMap[sNo] = [];
+        setsMap[sNo].push(e);
+      });
+      const setNos = Object.keys(setsMap).map(Number).sort((a, b) => a - b);
+      if (!setNos.length) {
+        return [{ setNo: 1, events: [], scoreA: state.teamA.score, scoreB: state.teamB.score }];
+      }
+      return setNos.map(sNo => {
+        const evs = setsMap[sNo];
+        const last = evs[evs.length - 1];
+        return {
+          setNo: sNo,
+          events: evs,
+          scoreA: last ? last.scoreA : 0,
+          scoreB: last ? last.scoreB : 0
+        };
+      });
+    }
 
-      const width = 900;
-      const lineHeight = 28;
-      const headerHeight = 210;
-      const height = Math.max(420, headerHeight + lines.length * lineHeight + 60);
+    function drawTimelineCanvas() {
+      const sets = buildSetTimelines();
+      const maxCols = Math.max(25, ...sets.map(s => s.events.length));
+      const colW = 28;
+      const leftMargin = 88;
+      const rightMargin = 32;
+      const width = Math.max(960, leftMargin + maxCols * colW + rightMargin);
+      const headerH = 78;
+      const setBlockH = 92;
+      const height = headerH + sets.length * setBlockH + 46;
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
 
-      ctx.fillStyle = '#0f172a';
+      const aBg = state.teamA.color || '#a21caf';
+      const bBg = state.teamB.color || '#d9f0ff';
+      const aFg = isLightColor(aBg) ? '#111827' : '#ffffff';
+      const bFg = isLightColor(bBg) ? '#111827' : '#ffffff';
+
+      ctx.fillStyle = '#0d0e12';
       ctx.fillRect(0, 0, width, height);
 
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(32, 28, width - 64, 150);
-
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('VOLEYBOL MAÇ SONUÇ RAPORU', width / 2, 66);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.fillText(`${state.teamA.name}  ${state.teamA.sets} - ${state.teamB.sets}  ${state.teamB.name}`, width / 2, 114);
-
-      const setsText = state.setsHistory.length
-        ? state.setsHistory.map((s, i) => `${i + 1}. Set: ${s.a}-${s.b}`).join('   |   ')
-        : `Anlık Skor: ${state.teamA.score}-${state.teamB.score}`;
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '18px sans-serif';
-      ctx.fillText(`${setsText}   •   Süre: ${formatTime(state.elapsedSeconds)}`, width / 2, 152);
-
+      const now = new Date();
+      ctx.fillStyle = '#9aa3b2';
+      ctx.font = '12px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 17px sans-serif';
-      ctx.fillText('Sayı Sayı Maç Akışı ve Oyuncu Değişiklikleri', 42, 212);
+      ctx.fillText(now.toLocaleDateString('tr-TR'), 20, 26);
+      ctx.fillText(now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), 20, 42);
 
-      lines.forEach((txt, i) => {
-        const y = 246 + i * lineHeight;
-        const entry = state.matchLog[i];
-        ctx.fillStyle = entry && entry.type === 'sub' ? '#facc15' : '#f8fafc';
-        ctx.font = entry && entry.type === 'sub' ? 'bold 16px monospace' : '16px monospace';
-        ctx.fillText(txt, 42, y);
+      const cx = width / 2;
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = aBg;
+      ctx.fillText(state.teamA.name, cx - 54, 42);
+
+      ctx.fillStyle = aBg;
+      ctx.fillRect(cx - 44, 18, 34, 34);
+      ctx.fillStyle = aFg;
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText(String(state.teamA.sets), cx - 27, 42);
+
+      ctx.fillStyle = '#9aa3b2';
+      ctx.fillText('-', cx, 42);
+
+      ctx.fillStyle = bBg;
+      ctx.fillRect(cx + 10, 18, 34, 34);
+      ctx.fillStyle = bFg;
+      ctx.fillText(String(state.teamB.sets), cx + 27, 42);
+
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = bBg;
+      ctx.fillText(state.teamB.name, cx + 54, 42);
+
+      sets.forEach((setObj, sIdx) => {
+        const yTop = headerH + sIdx * setBlockH;
+
+        ctx.fillStyle = '#9aa3b2';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`SET ${setObj.setNo}`, 20, yTop + 14);
+
+        ctx.fillStyle = aBg;
+        ctx.fillRect(36, yTop + 22, 34, 24);
+        ctx.fillStyle = aFg;
+        ctx.font = 'bold 15px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(setObj.scoreA), 53, yTop + 39);
+
+        ctx.fillStyle = bBg;
+        ctx.fillRect(36, yTop + 50, 34, 24);
+        ctx.fillStyle = bFg;
+        ctx.fillText(String(setObj.scoreB), 53, yTop + 67);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(leftMargin - 8, yTop + 48);
+        ctx.lineTo(width - rightMargin, yTop + 48);
+        ctx.stroke();
+
+        setObj.events.forEach((ev, idx) => {
+          const x = leftMargin + idx * colW;
+          const isTeamA = ev.teamName === state.teamA.name;
+          const ry = isTeamA ? yTop + 24 : yTop + 52;
+          const bg = isTeamA ? aBg : bBg;
+          const fg = isTeamA ? aFg : bFg;
+
+          if (ev.type === 'sub') {
+            const m = ev.text.match(/#(\d+)[^→]*→\s*#(\d+)/);
+            const label = m ? `${m[1]}→${m[2]}` : 'D';
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(x - 2, ry, 28, 22);
+            ctx.fillStyle = '#facc15';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, x + 12, ry + 15);
+          } else {
+            ctx.fillStyle = bg;
+            ctx.fillRect(x, ry, 22, 22);
+            ctx.fillStyle = fg;
+            ctx.font = 'bold 12px monospace';
+            ctx.textAlign = 'center';
+            const pt = isTeamA ? ev.scoreA : ev.scoreB;
+            ctx.fillText(String(pt), x + 11, ry + 15);
+          }
+        });
       });
 
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Voleybol & Mini Voleybol Skor Tabelası', width / 2, height - 16);
+
+      return canvas;
+    }
+
+    document.getElementById('downloadPngBtn').onclick = () => {
+      const canvas = drawTimelineCanvas();
       const link = document.createElement('a');
       link.download = `mac-raporu-${Date.now()}.png`;
       link.href = canvas.toDataURL('image/png');
@@ -1721,20 +1815,8 @@
     };
 
     document.getElementById('downloadPdfBtn').onclick = () => {
-      const setsHtml = state.setsHistory.length
-        ? state.setsHistory.map((s, i) => `<span style="margin-right:12px;"><b>${i + 1}. Set:</b> ${s.a}-${s.b}</span>`).join('')
-        : 'Tamamlanan set yok';
-
-      const rowsHtml = state.matchLog.length
-        ? state.matchLog.map(e => `
-            <tr style="background:${e.type === 'sub' ? '#fef9c3' : '#ffffff'};">
-              <td style="padding:6px 8px;border:1px solid #cbd5e1;">Set ${e.setNo}</td>
-              <td style="padding:6px 8px;border:1px solid #cbd5e1;font-weight:bold;">${pad2(e.scoreA)} - ${pad2(e.scoreB)}</td>
-              <td style="padding:6px 8px;border:1px solid #cbd5e1;">${e.text}</td>
-              <td style="padding:6px 8px;border:1px solid #cbd5e1;">${e.time}</td>
-            </tr>`).join('')
-        : '<tr><td colspan="4" style="padding:10px;border:1px solid #cbd5e1;">Kayıtlı hareket yok.</td></tr>';
-
+      const canvas = drawTimelineCanvas();
+      const imgData = canvas.toDataURL('image/png');
       const win = window.open('', '_blank');
       win.document.write(`
         <!DOCTYPE html>
@@ -1743,23 +1825,14 @@
           <meta charset="UTF-8" />
           <title>Maç Sonuç Raporu</title>
           <style>
-            body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
-            h1 { margin: 0 0 6px; font-size: 22px; }
-            .score { font-size: 26px; font-weight: bold; margin: 10px 0; }
-            .meta { color: #475569; margin-bottom: 16px; font-size: 14px; }
-            table { width: 100%; border-collapse: collapse; font-size: 13px; }
-            th { background: #1e293b; color: #fff; padding: 8px; text-align: left; }
+            @page { size: landscape; margin: 10mm; }
+            body { margin: 0; background: #0d0e12; display: flex; justify-content: center; align-items: flex-start; padding: 10px; }
+            img { width: 100%; height: auto; display: block; border-radius: 8px; }
           </style>
         </head>
         <body>
-          <h1>Voleybol Maç Sonuç Raporu</h1>
-          <div class="score">${state.teamA.name} ${state.teamA.sets} - ${state.teamB.sets} ${state.teamB.name}</div>
-          <div class="meta">Anlık Skor: ${state.teamA.score}-${state.teamB.score} • Toplam Süre: ${formatTime(state.elapsedSeconds)}<br/>${setsHtml}</div>
-          <table>
-            <thead><tr><th>Set</th><th>Skor</th><th>Olay / Oyuncu Değişikliği</th><th>Süre</th></tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-          <script>window.onload = function(){ window.print(); };<\/script>
+          <img src="${imgData}" alt="Maç Raporu" />
+          <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };<\/script>
         </body>
         </html>
       `);

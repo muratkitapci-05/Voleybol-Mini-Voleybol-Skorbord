@@ -167,8 +167,8 @@
       color: var(--text);
     }
     .score-card {
-      border-radius: 16px;
-      height: 152px;
+      border-radius: 18px;
+      height: 178px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -176,7 +176,8 @@
       position: relative;
       cursor: pointer;
       user-select: none;
-      border: none;
+      border: 3px solid rgba(255,255,255,0.68);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.38);
       transition: transform 0.08s ease;
     }
     .score-card:active { transform: scale(0.97); }
@@ -185,7 +186,7 @@
     .score-value {
       font-family: var(--font-digital);
       font-weight: 900;
-      font-size: 5rem;
+      font-size: 5.8rem;
       line-height: 1;
       letter-spacing: -2px;
     }
@@ -625,11 +626,7 @@
       </div>
     </section>
 
-    <!-- 4. Past sets -->
-    <section class="sets-history" id="setsHistory">
-      <span class="label">Setler:</span>
-      <span>Henüz tamamlanan set yok</span>
-    </section>
+
 
     <!-- 5. Toolbar -->
     <nav class="toolbar">
@@ -810,11 +807,35 @@
       <!-- TAB 1: GENEL -->
       <div class="tab-panel active" id="tab-genel">
         <div class="field">
-          <label for="modeSelect">Oyun Modu</label>
-          <select id="modeSelect">
-            <option value="standard">Standart Voleybol (6x6)</option>
-            <option value="mini">Mini Voleybol (4+4)</option>
-          </select>
+          <label>Oyun Modu</label>
+          <div class="grid-2">
+            <button type="button" class="tab-btn active" id="modeBtnStandard">Voleybol</button>
+            <button type="button" class="tab-btn" id="modeBtnMini">Mini Voleybol</button>
+          </div>
+          <input type="hidden" id="modeSelect" value="standard" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="rulePlayers">Oyuncu Sayısı</label>
+            <input type="number" id="rulePlayers" min="2" max="6" value="6" />
+          </div>
+          <div class="field">
+            <label for="ruleSetTarget">Set Bitiş Sayısı</label>
+            <input type="number" id="ruleSetTarget" min="5" max="50" value="25" />
+          </div>
+          <div class="field">
+            <label for="ruleTieBreak">Son Set Bitiş Sayısı</label>
+            <input type="number" id="ruleTieBreak" min="5" max="50" value="15" />
+          </div>
+          <div class="field">
+            <label for="ruleTimeoutSec">Mola Süresi (sn)</label>
+            <input type="number" id="ruleTimeoutSec" min="5" max="120" value="30" />
+          </div>
+          <div class="field">
+            <label for="ruleTimeoutCount">Mola Sayısı (Set Başı)</label>
+            <input type="number" id="ruleTimeoutCount" min="0" max="5" value="2" />
+          </div>
         </div>
 
         <div class="grid-2">
@@ -912,6 +933,7 @@
       serving: 'A',
       serveStreak: 0,
       firstServerOfSet: 'A',
+      rules: { players: 6, setTarget: 25, tieBreak: 15, timeoutSec: 30, timeoutCount: 2 },
       setsHistory: [],
       matchLog: [],
       elapsedSeconds: 0,
@@ -1379,7 +1401,7 @@
       const isTieBreak = state.mode === 'mini'
         ? (state.teamA.sets === 1 && state.teamB.sets === 1)
         : (state.teamA.sets === 2 && state.teamB.sets === 2);
-      const spThreshold = isTieBreak ? 14 : 24;
+      const spThreshold = (isTieBreak ? ((state.rules && state.rules.tieBreak) || 15) : ((state.rules && state.rules.setTarget) || 25)) - 1;
       const isSetPointA = sA >= spThreshold && sA > sB;
       const isSetPointB = sB >= spThreshold && sB > sA;
       document.getElementById('statusA').textContent = isSetPointA
@@ -1408,20 +1430,7 @@
         sideEl.appendChild(pill);
       });
 
-      const histEl = document.getElementById('setsHistory');
-      histEl.innerHTML = '<span class="label">Setler:</span>';
-      if (!state.setsHistory.length) {
-        const span = document.createElement('span');
-        span.textContent = 'Henüz tamamlanan set yok';
-        histEl.appendChild(span);
-      } else {
-        state.setsHistory.forEach((s, i) => {
-          const chip = document.createElement('span');
-          chip.className = 'set-chip';
-          chip.textContent = `${i + 1}. Set: ${s.a}-${s.b}`;
-          histEl.appendChild(chip);
-        });
-      }
+
 
       renderTimer();
       renderPlayers('A');
@@ -1481,7 +1490,7 @@
       const isTieBreak = state.mode === 'mini'
         ? (state.teamA.sets === 1 && state.teamB.sets === 1)
         : (state.teamA.sets === 2 && state.teamB.sets === 2);
-      const setTarget = isTieBreak ? 15 : 25;
+      const setTarget = isTieBreak ? ((state.rules && state.rules.tieBreak) || 15) : ((state.rules && state.rules.setTarget) || 25);
       if (delta > 0 && team.score >= setTarget && (team.score - other.score) >= 2) {
         openSetEndPrompt(teamKey);
       }
@@ -1585,7 +1594,7 @@
       const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
       team.timeouts = (team.timeouts + 1) % 3;
       if (team.timeouts > 0) {
-        timeoutRemaining = 30;
+        timeoutRemaining = (state.rules && state.rules.timeoutSec) || 30;
         if (!timerRunning) toggleTimer();
       } else {
         timeoutRemaining = 0;
@@ -1879,6 +1888,21 @@
       });
     }
 
+    function setModeUI(mode) {
+      document.getElementById('modeSelect').value = mode;
+      document.getElementById('modeBtnStandard').classList.toggle('active', mode === 'standard');
+      document.getElementById('modeBtnMini').classList.toggle('active', mode === 'mini');
+      renderLineupEditor();
+    }
+    document.getElementById('modeBtnStandard').onclick = () => {
+      document.getElementById('rulePlayers').value = 6;
+      setModeUI('standard');
+    };
+    document.getElementById('modeBtnMini').onclick = () => {
+      document.getElementById('rulePlayers').value = 4;
+      setModeUI('mini');
+    };
+
     function renderLineupEditor() {
       const mode = document.getElementById('modeSelect').value;
       const roster = activeLineupTeam === 'A' ? editRosterA : editRosterB;
@@ -1886,28 +1910,50 @@
       const container = document.getElementById('lineupEditor');
       container.innerHTML = '';
 
-      const count = mode === 'mini' ? 8 : 6;
-      const labels = mode === 'mini'
-        ? ['Saha 1', 'Saha 2', 'Saha 3 (Servis)', 'Saha 4', 'Yedek 1', 'Yedek 2', 'Yedek 3', 'Yedek 4']
-        : ['Pozisyon 1', 'Pozisyon 2', 'Pozisyon 3', 'Pozisyon 4', 'Pozisyon 5 (Servis)', 'Pozisyon 6'];
-
-      for (let i = 0; i < count; i++) {
-        const wrap = document.createElement('div');
-        wrap.className = 'field';
-        const lbl = document.createElement('label');
-        lbl.textContent = labels[i];
-        const sel = document.createElement('select');
-        roster.forEach(p => {
-          const opt = document.createElement('option');
-          opt.value = p.id;
-          opt.textContent = `${p.num || (p.id + 1)} - ${p.name || 'İsimsiz'}`;
-          if (lineup[i] === p.id) opt.selected = true;
-          sel.appendChild(opt);
+      if (mode === 'standard') {
+        // 3 üstte [4, 3, 2], 3 altta [5, 6, 1] -> 1 numara sağ altta!
+        container.style.gridTemplateColumns = '1fr 1fr 1fr';
+        const order = [3, 2, 1, 4, 5, 0];
+        const names = { 0: '1 (Servis)', 1: '2', 2: '3', 3: '4', 4: '5', 5: '6' };
+        order.forEach(posIdx => {
+          const wrap = document.createElement('div');
+          wrap.className = 'field';
+          const lbl = document.createElement('label');
+          lbl.textContent = `Poz. ${names[posIdx]}`;
+          const sel = document.createElement('select');
+          roster.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = `${p.num || (p.id + 1)} ${p.name ? '- ' + p.name : ''}`;
+            if (lineup[posIdx] === p.id) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { lineup[posIdx] = Number(sel.value); };
+          wrap.appendChild(lbl);
+          wrap.appendChild(sel);
+          container.appendChild(wrap);
         });
-        sel.onchange = () => { lineup[i] = Number(sel.value); };
-        wrap.appendChild(lbl);
-        wrap.appendChild(sel);
-        container.appendChild(wrap);
+      } else {
+        container.style.gridTemplateColumns = '1fr 1fr';
+        const labels = ['Saha 1 (Servis)', 'Saha 2', 'Saha 3', 'Saha 4', 'Bench 5', 'Bench 6', 'Bench 7', 'Bench 8'];
+        for (let i = 0; i < 8; i++) {
+          const wrap = document.createElement('div');
+          wrap.className = 'field';
+          const lbl = document.createElement('label');
+          lbl.textContent = labels[i];
+          const sel = document.createElement('select');
+          roster.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = `${p.num || (p.id + 1)} ${p.name ? '- ' + p.name : ''}`;
+            if (lineup[i] === p.id) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = () => { lineup[i] = Number(sel.value); };
+          wrap.appendChild(lbl);
+          wrap.appendChild(sel);
+          container.appendChild(wrap);
+        }
       }
     }
 
@@ -1938,7 +1984,13 @@
     document.getElementById('modeSelect').onchange = () => renderLineupEditor();
 
     document.getElementById('settingsBtn').onclick = () => {
-      document.getElementById('modeSelect').value = state.mode;
+      const r = state.rules || { players: 6, setTarget: 25, tieBreak: 15, timeoutSec: 30, timeoutCount: 2 };
+      document.getElementById('rulePlayers').value = r.players;
+      document.getElementById('ruleSetTarget').value = r.setTarget;
+      document.getElementById('ruleTieBreak').value = r.tieBreak;
+      document.getElementById('ruleTimeoutSec').value = r.timeoutSec;
+      document.getElementById('ruleTimeoutCount').value = r.timeoutCount;
+      setModeUI(state.mode);
       document.getElementById('inputNameA').value = state.teamA.name;
       document.getElementById('inputNameB').value = state.teamB.name;
       document.getElementById('inputColorA').value = state.teamA.color;
@@ -1957,6 +2009,13 @@
     document.getElementById('saveSettingsBtn').onclick = () => {
       pushHistory();
       state.mode = document.getElementById('modeSelect').value;
+      state.rules = {
+        players: Math.max(2, Math.min(6, Number(document.getElementById('rulePlayers').value) || 6)),
+        setTarget: Math.max(5, Number(document.getElementById('ruleSetTarget').value) || 25),
+        tieBreak: Math.max(5, Number(document.getElementById('ruleTieBreak').value) || 15),
+        timeoutSec: Math.max(5, Number(document.getElementById('ruleTimeoutSec').value) || 30),
+        timeoutCount: Math.max(0, Number(document.getElementById('ruleTimeoutCount').value) || 2)
+      };
       state.teamA.name = document.getElementById('inputNameA').value.trim() || '1. Takım';
       state.teamB.name = document.getElementById('inputNameB').value.trim() || '2. Takım';
       state.teamA.color = document.getElementById('inputColorA').value;

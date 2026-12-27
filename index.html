@@ -911,6 +911,7 @@
       },
       serving: 'A',
       serveStreak: 0,
+      firstServerOfSet: 'A',
       setsHistory: [],
       matchLog: [],
       elapsedSeconds: 0,
@@ -1297,6 +1298,15 @@
       state.teamB.miniRotCount = 0;
       state.serveStreak = 0;
       timeoutRemaining = 0;
+
+      // Her setten sonra otomatik saha değişimi ve ilk servis hakkının diğer takıma geçmesi
+      const prevFirst = state.firstServerOfSet || state.serving || 'A';
+      const tmpTeam = state.teamA;
+      state.teamA = state.teamB;
+      state.teamB = tmpTeam;
+      state.setsHistory = state.setsHistory.map(s => ({ a: s.b, b: s.a }));
+      state.serving = prevFirst; // Saha değiştiği için aynı taraf artık diğer takımdır
+      state.firstServerOfSet = prevFirst;
       saveState();
       render();
 
@@ -1594,8 +1604,8 @@
     document.getElementById('toBtnA').onclick = () => triggerTimeout('A');
     document.getElementById('toBtnB').onclick = () => triggerTimeout('B');
     document.getElementById('timerDisplay').onclick = toggleTimer;
-    document.getElementById('serveBtnA').onclick = () => { state.serving = 'A'; saveState(); render(); };
-    document.getElementById('serveBtnB').onclick = () => { state.serving = 'B'; saveState(); render(); };
+    document.getElementById('serveBtnA').onclick = () => { state.serving = 'A'; if (state.teamA.score === 0 && state.teamB.score === 0) state.firstServerOfSet = 'A'; saveState(); render(); };
+    document.getElementById('serveBtnB').onclick = () => { state.serving = 'B'; if (state.teamA.score === 0 && state.teamB.score === 0) state.firstServerOfSet = 'B'; saveState(); render(); };
     document.getElementById('rotACw').onclick = () => rotateTeam('A', true);
     document.getElementById('rotACcw').onclick = () => rotateTeam('A', false);
     document.getElementById('rotBCw').onclick = () => rotateTeam('B', true);

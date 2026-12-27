@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Voleybol &amp; Mini Voleybol Skor Tabelası</title>
+  <meta name="theme-color" content="#0d0e12" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0d0e12;
+      --surface: #181a20;
+      --surface-2: #23262e;
+      --text: #f5f7fa;
+      --muted: #9aa3b2;
+      --border: rgba(255,255,255,0.1);
+      --team-a-bg: #a21caf;
+      --team-a-fg: #ffffff;
+      --team-a-badge-bg: #ffffff;
+      --team-a-badge-fg: #a21caf;
+      --team-b-bg: #d9f0ff;
+      --team-b-fg: #2b2f36;
+      --team-b-badge-bg: #363a42;
+      --team-b-badge-fg: #d9f0ff;
+      --accent: #facc15;
+      --danger: #ef4444;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-digital: "Courier New", "Lucida Console", Monaco, monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 10px 14px;
+      gap: 10px;
+      background: var(--bg);
+    }
+
+    /* 1. TOP BAR: TIMEOUTS & TIMER */
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+    .timeout-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+    }
+    .timeout-group:hover { background: rgba(255,255,255,0.06); }
+    .timeout-group.right { justify-content: flex-end; }
+    .to-dots { display: flex; flex-direction: column; gap: 5px; }
+    .to-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #3a3f4b;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .to-dot.active-a { background: var(--team-a-bg); box-shadow: 0 0 6px var(--team-a-bg); }
+    .to-dot.active-b { background: var(--team-b-bg); box-shadow: 0 0 6px var(--team-b-bg); }
+    .to-icon {
+      width: 24px; height: 24px;
+      stroke: var(--text); fill: none; stroke-width: 2;
+    }
+
+    .timer-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 14px;
+      font-family: var(--font-digital);
+      font-weight: 800;
+      font-size: 1.75rem;
+      letter-spacing: 2px;
+      cursor: pointer;
+      user-select: none;
+      text-align: center;
+      min-width: 132px;
+    }
+    .timer-box.timeout-running {
+      color: var(--accent);
+      border-color: var(--accent);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    /* 2. TEAM NAMES & SET SCORES */
+    .header-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+    .team-name {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.2;
+      word-break: break-word;
+      text-align: center;
+    }
+    .team-name.left { color: var(--team-a-bg); }
+    .team-name.right { color: var(--team-b-bg); }
+
+    .set-box {
+      width: 44px; height: 50px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-digital);
+      font-weight: 900;
+      font-size: 1.9rem;
+      user-select: none;
+      cursor: pointer;
+    }
+    .set-box.a { background: var(--team-a-bg); color: var(--team-a-fg); }
+    .set-box.b { background: var(--team-b-bg); color: var(--team-b-fg); }
+
+    /* 3. MAIN SCORE CARDS */
+    .scores-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .side-sets {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 34px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .side-set-pill {
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 5px;
+      color: var(--text);
+    }
+    .score-card {
+      border-radius: 16px;
+      height: 152px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+      border: none;
+      transition: transform 0.08s ease;
+    }
+    .score-card:active { transform: scale(0.97); }
+    .score-card.a { background: var(--team-a-bg); color: var(--team-a-fg); }
+    .score-card.b { background: var(--team-b-bg); color: var(--team-b-fg); }
+    .score-value {
+      font-family: var(--font-digital);
+      font-weight: 900;
+      font-size: 5rem;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+    .score-status {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      margin-top: 4px;
+      min-height: 16px;
+      text-transform: uppercase;
+      opacity: 0.92;
+    }
+    .score-minus {
+      position: absolute;
+      bottom: 8px; right: 10px;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.22);
+      color: inherit;
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* 4. PAST SETS BAR */
+    .sets-history {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 36px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .sets-history .label { font-weight: 600; color: var(--text); white-space: nowrap; }
+    .set-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* 5. TOOLBAR */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 6px;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.1); }
+    .icon-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* 6. ROTATION & SERVE ROW */
+    .rotation-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      align-items: center;
+      justify-items: center;
+      padding: 2px 0;
+    }
+    .serve-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0.35;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .serve-btn.active { opacity: 1; transform: scale(1.1); }
+    .serve-btn.a svg { color: var(--team-a-bg); }
+    .serve-btn.b svg { color: var(--team-b-bg); }
+
+    /* 7. COURT / ROSTER AREA */
+    .court {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 290px;
+      border: 2px solid rgba(255,255,255,0.9);
+    }
+    .court-half {
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .court-half.a {
+      background: var(--team-a-bg);
+      border-right: 3px solid rgba(255,255,255,0.95);
+    }
+    .court-half.b {
+      background: var(--team-b-bg);
+    }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 6px;
+      justify-items: center;
+      align-items: start;
+      flex: 1;
+    }
+
+    .bench-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255,255,255,0.45);
+      justify-items: center;
+    }
+    .court-half.b .bench-row {
+      border-top-color: rgba(0,0,0,0.22);
+    }
+
+    .player {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .player-circle {
+      width: 58px; height: 58px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-digital);
+      font-weight: 800;
+      font-size: 1.45rem;
+      position: relative;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .player.selected .player-circle {
+      box-shadow: 0 0 0 3px var(--accent);
+      transform: scale(1.06);
+    }
+    .player.pressing .player-circle {
+      transform: scale(0.92);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.75);
+    }
+    .court-half.a .player-circle {
+      background: var(--team-a-badge-bg);
+      color: var(--team-a-badge-fg);
+    }
+    .court-half.b .player-circle {
+      background: var(--team-b-badge-bg);
+      color: var(--team-b-badge-fg);
+    }
+    .player.bench .player-circle {
+      width: 38px; height: 38px;
+      font-size: 0.95rem;
+      opacity: 0.9;
+    }
+    .player-name {
+      font-size: 0.72rem;
+      font-weight: 600;
+      max-width: 74px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .court-half.a .player-name { color: var(--team-a-fg); }
+    .court-half.b .player-name { color: var(--team-b-fg); }
+    .player.bench .player-name { font-size: 0.58rem; max-width: 44px; }
+
+    .serve-badge {
+      position: absolute;
+      bottom: -2px; left: -2px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: #111;
+      color: #fff;
+      border: 1.5px solid #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+    }
+    .partner-badge {
+      position: absolute;
+      bottom: -3px; right: -4px;
+      width: 23px; height: 23px;
+      border-radius: 50%;
+      background: #111827;
+      color: #facc15;
+      border: 1.5px solid #facc15;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-digital);
+      font-size: 0.7rem;
+      font-weight: 900;
+    }
+
+    .court-hint {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: -4px;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.78);
+      display: none;
+      align-items: center; justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal.compact {
+      max-width: 340px;
+      text-align: center;
+    }
+    .modal h2 { margin: 0; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
+    .section-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .tab-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; flex-direction: column; gap: 10px; }
+    .tab-panel.active { display: flex; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .field input[type="text"], .field input[type="number"], .field select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .color-row { display: flex; align-items: center; gap: 8px; }
+    .color-row input[type="color"] {
+      width: 44px; height: 34px; border: none; border-radius: 8px; background: transparent; cursor: pointer;
+    }
+
+    .roster-table {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 290px; overflow-y: auto;
+      padding-right: 2px;
+    }
+    .roster-row {
+      display: grid;
+      grid-template-columns: 28px 62px 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .roster-idx {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .lineup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .sub-item:hover { border-color: var(--accent); }
+    .sub-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #111;
+      font-family: var(--font-digital);
+      font-weight: 900;
+      margin-right: 10px;
+    }
+
+    .report-preview {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      max-height: 240px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .report-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.08);
+      gap: 8px;
+    }
+    .report-line.sub { color: var(--accent); font-weight: 600; }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #111; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .hint { font-size: 0.74rem; color: var(--muted); line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- 1. Top bar: timeouts + timer -->
+    <header class="top-bar">
+      <button class="timeout-group" id="toBtnA" title="1. Takım molası">
+        <span class="to-dots" id="toDotsA">
+          <span class="to-dot"></span>
+          <span class="to-dot"></span>
+        </span>
+        <svg class="to-icon" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6M12 2v3"/></svg>
+      </button>
+
+      <div class="timer-box" id="timerDisplay" title="Başlat / Durdur">00:00</div>
+
+      <button class="timeout-group right" id="toBtnB" title="2. Takım molası">
+        <svg class="to-icon" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6M12 2v3"/></svg>
+        <span class="to-dots" id="toDotsB">
+          <span class="to-dot"></span>
+          <span class="to-dot"></span>
+        </span>
+      </button>
+    </header>
+
+    <!-- 2. Team names + set scores -->
+    <section class="header-row">
+      <div class="team-name left" id="nameA">1. Takım</div>
+      <div class="set-box a" id="setsA" title="1. Takım set skoru (+1)">0</div>
+      <div class="set-box b" id="setsB" title="2. Takım set skoru (+1)">0</div>
+      <div class="team-name right" id="nameB">2. Takım</div>
+    </section>
+
+    <!-- 3. Big digital score cards -->
+    <section class="scores-row">
+      <div class="score-card a" id="scoreCardA" role="button" tabindex="0">
+        <div class="score-value" id="scoreA">00</div>
+        <div class="score-status" id="statusA"></div>
+        <button class="score-minus" id="minusA" title="1 azalt">−</button>
+      </div>
+      <div class="side-sets" id="sideSets"></div>
+      <div class="score-card b" id="scoreCardB" role="button" tabindex="0">
+        <div class="score-value" id="scoreB">00</div>
+        <div class="score-status" id="statusB"></div>
+        <button class="score-minus" id="minusB" title="1 azalt">−</button>
+      </div>
+    </section>
+
+    <!-- 4. Past sets -->
+    <section class="sets-history" id="setsHistory">
+      <span class="label">Setler:</span>
+      <span>Henüz tamamlanan set yok</span>
+    </section>
+
+    <!-- 5. Toolbar -->
+    <nav class="toolbar">
+      <button class="icon-btn" id="newSetBtn" title="Seti Kaydet ve Yeni Set Başlat">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button class="icon-btn" id="undoBtn" title="Geri Al">
+        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button class="icon-btn" id="swapBtn" title="Saha Değiştir">
+        <svg viewBox="0 0 24 24"><path d="M17 4l4 4-4 4"/><path d="M3 8h18"/><path d="M7 20l-4-4 4-4"/><path d="M21 16H3"/></svg>
+      </button>
+      <button class="icon-btn" id="fullscreenBtn" title="Tam Ekran">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+      </button>
+      <button class="icon-btn" id="exportBtn" title="Sonuç Raporu (Görsel / PDF)">
+        <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" title="Ayarlar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+      </button>
+    </nav>
+
+    <!-- 6. Rotation & Serve Row -->
+    <section class="rotation-row">
+      <button class="icon-btn" id="rotACcw" title="1. Takım geri döndür">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button class="icon-btn" id="rotACw" title="1. Takım ileri döndür">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button class="serve-btn a" id="serveBtnA" title="Servis 1. Takımda">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+      </button>
+      <button class="serve-btn b" id="serveBtnB" title="Servis 2. Takımda">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+      </button>
+      <button class="icon-btn" id="rotBCcw" title="2. Takım geri döndür">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button class="icon-btn" id="rotBCw" title="2. Takım ileri döndür">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </section>
+
+    <!-- 7. Court & Player Badges -->
+    <section class="court">
+      <div class="court-half a" id="courtA">
+        <div class="players-grid" id="gridA"></div>
+        <div class="bench-row" id="benchA" style="display:none;"></div>
+      </div>
+      <div class="court-half b" id="courtB">
+        <div class="players-grid" id="gridB"></div>
+        <div class="bench-row" id="benchB" style="display:none;"></div>
+      </div>
+    </section>
+    <div class="court-hint">Oyuncu değişikliği için simgeye <b>uzun basın</b> • Yer değiştirmek için sırayla dokunun</div>
+  </main>
+
+  <!-- Set End Confirmation Modal (at 25 points) -->
+  <div class="modal-backdrop" id="setEndModal">
+    <div class="modal compact">
+      <h2 style="justify-content:center;" id="setEndTitle">Set Bitti!</h2>
+      <div id="setEndText" style="font-size:0.95rem; color:var(--text);"></div>
+      <div class="grid-2" style="margin-top:4px;">
+        <button class="btn btn-secondary" id="setEndCancel">Hayır, Devam</button>
+        <button class="btn btn-primary" id="setEndConfirm">Evet, Geç</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match End Modal -->
+  <div class="modal-backdrop" id="matchEndModal">
+    <div class="modal compact">
+      <h2 style="justify-content:center; color:var(--accent);" id="matchEndTitle">Maç Bitti!</h2>
+      <div id="matchEndText" style="font-size:1rem; font-weight:700; color:var(--text);"></div>
+      <div id="matchEndSets" class="hint"></div>
+      <div class="grid-2" style="margin-top:6px;">
+        <button class="btn btn-primary" id="matchEndReportBtn">Rapor (PNG/PDF)</button>
+        <button class="btn btn-secondary" id="matchEndCloseBtn">Kapat</button>
+      </div>
+      <button class="btn btn-danger" id="matchEndResetBtn" style="margin-top:4px;">Yeni Maç Başlat</button>
+    </div>
+  </div>
+
+  <!-- Substitution Modal (Long Press) -->
+  <div class="modal-backdrop" id="subModal">
+    <div class="modal">
+      <h2>
+        <span id="subTitle">Oyuncu Değişikliği</span>
+        <button class="icon-btn" id="closeSub" title="Kapat">✕</button>
+      </h2>
+      <div class="hint" id="subSubtitle"></div>
+      <div class="sub-list" id="subList"></div>
+    </div>
+  </div>
+
+  <!-- Match Report Modal (PNG / PDF) -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <h2>
+        <span>Maç Sonuç Raporu</span>
+        <button class="icon-btn" id="closeReport" title="Kapat">✕</button>
+      </h2>
+      <div class="hint" id="reportHeaderSummary"></div>
+      <div class="report-preview" id="reportPreview"></div>
+      <div class="grid-2">
+        <button class="btn btn-primary" id="downloadPngBtn">Görsel İndir (PNG)</button>
+        <button class="btn btn-secondary" id="downloadPdfBtn">PDF İndir / Yazdır</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>
+        Ayarlar
+        <button class="icon-btn" id="closeSettings" title="Kapat">✕</button>
+      </h2>
+
+      <div class="section-tabs">
+        <button class="tab-btn active" data-tab="genel">Genel</button>
+        <button class="tab-btn" data-tab="kadro">Kadro (1-12)</button>
+        <button class="tab-btn" data-tab="dizilis">Başlangıç</button>
+      </div>
+
+      <!-- TAB 1: GENEL -->
+      <div class="tab-panel active" id="tab-genel">
+        <div class="field">
+          <label for="modeSelect">Oyun Modu</label>
+          <select id="modeSelect">
+            <option value="standard">Standart Voleybol (6x6)</option>
+            <option value="mini">Mini Voleybol (4+4)</option>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inputNameA">1. Takım Adı</label>
+            <input type="text" id="inputNameA" />
+          </div>
+          <div class="field">
+            <label for="inputNameB">2. Takım Adı</label>
+            <input type="text" id="inputNameB" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inputColorA">1. Takım Rengi</label>
+            <div class="color-row">
+              <input type="color" id="inputColorA" />
+              <span class="hint">Otomatik kontrast</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inputColorB">2. Takım Rengi</label>
+            <div class="color-row">
+              <input type="color" id="inputColorB" />
+              <span class="hint">Otomatik kontrast</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: 1-12 ROSTER -->
+      <div class="tab-panel" id="tab-kadro">
+        <div class="section-tabs" style="grid-template-columns:1fr 1fr;">
+          <button class="tab-btn active" id="rosterTabA" type="button">1. Takım</button>
+          <button class="tab-btn" id="rosterTabB" type="button">2. Takım</button>
+        </div>
+        <div class="hint">Varsayılan olarak 1'den 12'ye kadar numaralıdır. Forma numarasını ve oyuncu adını düzenleyebilirsiniz.</div>
+        <div class="roster-table" id="rosterEditor"></div>
+      </div>
+
+      <!-- TAB 3: STARTING LINEUP -->
+      <div class="tab-panel" id="tab-dizilis">
+        <div class="section-tabs" style="grid-template-columns:1fr 1fr;">
+          <button class="tab-btn active" id="lineupTabA" type="button">1. Takım</button>
+          <button class="tab-btn" id="lineupTabB" type="button">2. Takım</button>
+        </div>
+        <div class="hint">Kadro listesinden başlangıç pozisyonlarına oyuncu atayın.</div>
+        <div class="lineup-grid" id="lineupEditor"></div>
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:space-between; margin-top:4px;">
+        <button class="btn btn-danger" id="resetMatchBtn">Maçı Sıfırla</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'voleybol_skorbord_v3';
+
+    function createDefaultRoster() {
+      return Array.from({ length: 12 }, (_, i) => ({
+        id: i,
+        num: String(i + 1),
+        name: ''
+      }));
+    }
+
+    const initialState = () => ({
+      mode: 'standard',
+      teamA: {
+        name: '1. Takım',
+        color: '#a21caf',
+        score: 0,
+        sets: 0,
+        timeouts: 0,
+        roster: createDefaultRoster(),
+        lineup: [0, 1, 2, 3, 4, 5, 6, 7],
+        pairs: {},
+        miniRotCount: 0
+      },
+      teamB: {
+        name: '2. Takım',
+        color: '#d9f0ff',
+        score: 0,
+        sets: 0,
+        timeouts: 0,
+        roster: createDefaultRoster(),
+        lineup: [0, 1, 2, 3, 4, 5, 6, 7],
+        pairs: {},
+        miniRotCount: 0
+      },
+      serving: 'A',
+      serveStreak: 0,
+      setsHistory: [],
+      matchLog: [],
+      elapsedSeconds: 0,
+    });
+
+    let state = loadState();
+    let history = [];
+    let selectedSwap = null;
+    let timerInterval = null;
+    let timerRunning = false;
+    let timeoutRemaining = 0;
+
+    let editRosterA = [];
+    let editRosterB = [];
+    let editLineupA = [];
+    let editLineupB = [];
+    let activeRosterTeam = 'A';
+    let activeLineupTeam = 'A';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return initialState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.teamA?.roster || !parsed.teamB?.roster) return initialState();
+        if (!Array.isArray(parsed.matchLog)) parsed.matchLog = [];
+        return Object.assign(initialState(), parsed);
+      } catch {
+        return initialState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function pushHistory() {
+      history.push(JSON.stringify(state));
+      if (history.length > 50) history.shift();
+    }
+
+    function isLightColor(hex) {
+      const c = hex.replace('#', '');
+      if (c.length !== 6) return false;
+      const r = parseInt(c.substr(0, 2), 16);
+      const g = parseInt(c.substr(2, 2), 16);
+      const b = parseInt(c.substr(4, 2), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+    }
+
+    function applyColors() {
+      const root = document.documentElement;
+      const aLight = isLightColor(state.teamA.color);
+      const bLight = isLightColor(state.teamB.color);
+
+      root.style.setProperty('--team-a-bg', state.teamA.color);
+      root.style.setProperty('--team-a-fg', aLight ? '#22262e' : '#ffffff');
+      root.style.setProperty('--team-a-badge-bg', aLight ? '#2e323a' : '#ffffff');
+      root.style.setProperty('--team-a-badge-fg', state.teamA.color);
+
+      root.style.setProperty('--team-b-bg', state.teamB.color);
+      root.style.setProperty('--team-b-fg', bLight ? '#22262e' : '#ffffff');
+      root.style.setProperty('--team-b-badge-bg', bLight ? '#2e323a' : '#ffffff');
+      root.style.setProperty('--team-b-badge-fg', state.teamB.color);
+    }
+
+    function pad2(n) { return String(Math.max(0, n)).padStart(2, '0'); }
+    function formatTime(sec) {
+      return `${pad2(Math.floor(sec / 60))}:${pad2(sec % 60)}`;
+    }
+    function currentSetNo() {
+      return state.setsHistory.length + 1;
+    }
+    function getPlayer(team, id) {
+      return team.roster.find(p => p.id === id) || { id, num: String(id + 1), name: '' };
+    }
+
+    function renderTimer() {
+      const el = document.getElementById('timerDisplay');
+      if (timeoutRemaining > 0) {
+        el.textContent = `00:${pad2(timeoutRemaining)}`;
+        el.classList.add('timeout-running');
+      } else {
+        el.textContent = formatTime(state.elapsedSeconds);
+        el.classList.remove('timeout-running');
+      }
+    }
+
+    function attachLongPress(el, onShortClick, onLongPress) {
+      let pressTimer = null;
+      let longTriggered = false;
+
+      const start = () => {
+        longTriggered = false;
+        el.classList.add('pressing');
+        pressTimer = setTimeout(() => {
+          longTriggered = true;
+          el.classList.remove('pressing');
+          if (navigator.vibrate) navigator.vibrate(40);
+          onLongPress();
+        }, 480);
+      };
+
+      const cancel = () => {
+        el.classList.remove('pressing');
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+      };
+
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', () => {
+        const wasLong = longTriggered;
+        cancel();
+        if (!wasLong) onShortClick();
+      });
+      el.addEventListener('pointerleave', cancel);
+      el.addEventListener('pointercancel', cancel);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    function renderPlayers(teamKey) {
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      const grid = document.getElementById('grid' + teamKey);
+      const bench = document.getElementById('bench' + teamKey);
+      grid.innerHTML = '';
+      bench.innerHTML = '';
+
+      const onCourtCount = state.mode === 'mini' ? 4 : 6;
+      // Map visual grid slots to logical rotation indices (0 = serve zone #1)
+      let displayOrder;
+      if (state.mode === 'mini') {
+        // Left (A): Row1 [4,3], Row2 [1,2] -> [3,2,0,1] (1 sol altta)
+        // Right (B): Row1 [2,1], Row2 [3,4] -> [1,0,2,3] (1 sağ üstte)
+        displayOrder = teamKey === 'A' ? [3, 2, 0, 1] : [1, 0, 2, 3];
+      } else {
+        // Standard 6x6 facing each other:
+        // Left (A): 1 numara sol altta -> rows [5,4], [6,3], [1,2] => [4,3,5,2,0,1]
+        // Right (B): 1 numara sağ üstte -> rows [2,1], [3,6], [4,5] => [1,0,2,5,3,4]
+        displayOrder = teamKey === 'A' ? [4, 3, 5, 2, 0, 1] : [1, 0, 2, 5, 3, 4];
+      }
+      const serveIndex = 0;
+
+      displayOrder.forEach((idx) => {
+        const pid = team.lineup[idx];
+        const p = getPlayer(team, pid);
+        const div = document.createElement('div');
+        div.className = 'player';
+        div.dataset.pid = String(pid);
+        if (selectedSwap && selectedSwap.team === teamKey && selectedSwap.index === idx) {
+          div.classList.add('selected');
+        }
+        const circle = document.createElement('div');
+        circle.className = 'player-circle';
+        circle.textContent = p.num || String(p.id + 1);
+
+        if (state.serving === teamKey && idx === serveIndex) {
+          const badge = document.createElement('span');
+          badge.className = 'serve-badge';
+          badge.textContent = '🏐';
+          circle.appendChild(badge);
+        }
+
+        if (team.pairs && team.pairs[pid] !== undefined) {
+          const partner = getPlayer(team, team.pairs[pid]);
+          const pb = document.createElement('span');
+          pb.className = 'partner-badge';
+          pb.textContent = partner.num || String(partner.id + 1);
+          pb.title = `Eş oyuncu: ${partner.num} ${partner.name}`.trim();
+          circle.appendChild(pb);
+        }
+
+        div.appendChild(circle);
+        if (p.name) {
+          const nameEl = document.createElement('span');
+          nameEl.className = 'player-name';
+          nameEl.textContent = p.name;
+          div.appendChild(nameEl);
+        }
+
+        attachLongPress(
+          div,
+          () => handlePlayerClick(teamKey, idx),
+          () => openSubModal(teamKey, idx)
+        );
+        grid.appendChild(div);
+      });
+
+      if (state.mode === 'mini') {
+        bench.style.display = 'grid';
+        const benchIndices = teamKey === 'A' ? [4, 5, 6, 7] : [7, 6, 5, 4];
+        benchIndices.forEach((realIdx) => {
+          const pid = team.lineup[realIdx];
+          const p = getPlayer(team, pid);
+          const div = document.createElement('div');
+          div.className = 'player bench';
+          if (selectedSwap && selectedSwap.team === teamKey && selectedSwap.index === realIdx) {
+            div.classList.add('selected');
+          }
+          const circle = document.createElement('div');
+          circle.className = 'player-circle';
+          circle.textContent = p.num || String(p.id + 1);
+          div.appendChild(circle);
+          if (p.name) {
+            const nameEl = document.createElement('span');
+            nameEl.className = 'player-name';
+            nameEl.textContent = p.name;
+            div.appendChild(nameEl);
+          }
+          div.onclick = () => handlePlayerClick(teamKey, realIdx);
+          bench.appendChild(div);
+        });
+      } else {
+        bench.style.display = 'none';
+      }
+    }
+
+    function handlePlayerClick(teamKey, idx) {
+      if (!selectedSwap) {
+        selectedSwap = { team: teamKey, index: idx };
+      } else if (selectedSwap.team === teamKey && selectedSwap.index === idx) {
+        selectedSwap = null;
+      } else if (selectedSwap.team === teamKey) {
+        pushHistory();
+        const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+        const tmp = team.lineup[selectedSwap.index];
+        team.lineup[selectedSwap.index] = team.lineup[idx];
+        team.lineup[idx] = tmp;
+        selectedSwap = null;
+        saveState();
+      } else {
+        selectedSwap = { team: teamKey, index: idx };
+      }
+      render();
+    }
+
+    // SUBSTITUTION MODAL (LONG PRESS)
+    const subModal = document.getElementById('subModal');
+    function openSubModal(teamKey, courtIdx) {
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      const currentPid = team.lineup[courtIdx];
+      const currentP = getPlayer(team, currentPid);
+      const onCourtCount = state.mode === 'mini' ? 4 : 6;
+      const activeIds = new Set(team.lineup.slice(0, onCourtCount));
+
+      document.getElementById('subTitle').textContent =
+        `Değişiklik: ${currentP.num} ${currentP.name}`.trim();
+
+      const subList = document.getElementById('subList');
+      subList.innerHTML = '';
+
+      const pairedId = team.pairs ? team.pairs[currentPid] : undefined;
+      let candidates = [];
+
+      if (pairedId !== undefined) {
+        document.getElementById('subSubtitle').textContent =
+          'Bu oyuncunun daha önce değiştiği eş oyuncu:';
+        candidates = [getPlayer(team, pairedId)];
+      } else {
+        document.getElementById('subSubtitle').textContent =
+          'Sahaya girmesi için listeden bir oyuncu seçin:';
+        candidates = team.roster.filter(p => !activeIds.has(p.id));
+      }
+
+      if (!candidates.length) {
+        const empty = document.createElement('div');
+        empty.className = 'hint';
+        empty.textContent = 'Değişiklik için uygun yedek oyuncu bulunamadı.';
+        subList.appendChild(empty);
+      } else {
+        candidates.forEach(cand => {
+          const btn = document.createElement('button');
+          btn.className = 'sub-item';
+          const left = document.createElement('div');
+          left.style.display = 'flex';
+          left.style.alignItems = 'center';
+          left.innerHTML = `<span class="sub-num">${cand.num}</span><span>${cand.name || 'Oyuncu ' + cand.num}</span>`;
+          btn.appendChild(left);
+          const action = document.createElement('span');
+          action.className = 'hint';
+          action.textContent = pairedId !== undefined ? 'Geri Al / Değiştir' : 'Girsin';
+          btn.appendChild(action);
+
+          btn.onclick = () => {
+            pushHistory();
+            if (!team.pairs) team.pairs = {};
+            const benchIdx = team.lineup.indexOf(cand.id);
+            team.lineup[courtIdx] = cand.id;
+            if (benchIdx !== -1) team.lineup[benchIdx] = currentPid;
+
+            delete team.pairs[currentPid];
+            delete team.pairs[cand.id];
+            team.pairs[cand.id] = currentPid;
+
+            const outLabel = `${currentP.num}${currentP.name ? ' ' + currentP.name : ''}`;
+            const inLabel = `${cand.num}${cand.name ? ' ' + cand.name : ''}`;
+            state.matchLog.push({
+              type: 'sub',
+              setNo: currentSetNo(),
+              scoreA: state.teamA.score,
+              scoreB: state.teamB.score,
+              teamName: team.name,
+              text: `Değişiklik (${team.name}): #${outLabel} çıktı → #${inLabel} girdi`,
+              time: formatTime(state.elapsedSeconds)
+            });
+
+            saveState();
+            subModal.classList.remove('open');
+            render();
+          };
+          subList.appendChild(btn);
+        });
+      }
+
+      subModal.classList.add('open');
+    }
+
+    document.getElementById('closeSub').onclick = () => subModal.classList.remove('open');
+
+    // SET END MODAL (AT 25 POINTS)
+    const setEndModal = document.getElementById('setEndModal');
+    function openSetEndPrompt(teamName) {
+      const nextSet = currentSetNo() + 1;
+      document.getElementById('setEndTitle').textContent = `${teamName} Seti Kazandı! (${state.teamA.score}-${state.teamB.score})`;
+      document.getElementById('setEndText').textContent = `${nextSet}. sete geçilsin mi?`;
+      setEndModal.classList.add('open');
+    }
+    const matchEndModal = document.getElementById('matchEndModal');
+    function openMatchEndModal(winnerName) {
+      document.getElementById('matchEndTitle').textContent = 'Maç Bitti!';
+      document.getElementById('matchEndText').textContent = `${winnerName} Kazandı! (${state.teamA.sets} - ${state.teamB.sets})`;
+      document.getElementById('matchEndSets').textContent =
+        state.setsHistory.map((s, i) => `${i + 1}. Set: ${s.a}-${s.b}`).join(' | ');
+      matchEndModal.classList.add('open');
+    }
+    document.getElementById('matchEndCloseBtn').onclick = () => matchEndModal.classList.remove('open');
+    document.getElementById('matchEndReportBtn').onclick = () => {
+      matchEndModal.classList.remove('open');
+      openReportModal();
+    };
+    document.getElementById('matchEndResetBtn').onclick = () => {
+      matchEndModal.classList.remove('open');
+      state = initialState();
+      history = [];
+      timeoutRemaining = 0;
+      if (timerRunning) toggleTimer();
+      saveState();
+      render();
+    };
+
+    function advanceToNextSet() {
+      if (state.teamA.score === 0 && state.teamB.score === 0) return;
+      pushHistory();
+      state.setsHistory.push({ a: state.teamA.score, b: state.teamB.score });
+      let winnerName = '';
+      if (state.teamA.score > state.teamB.score) {
+        state.teamA.sets++;
+        winnerName = state.teamA.name;
+      } else if (state.teamB.score > state.teamA.score) {
+        state.teamB.sets++;
+        winnerName = state.teamB.name;
+      }
+      state.teamA.score = 0;
+      state.teamB.score = 0;
+      state.teamA.timeouts = 0;
+      state.teamB.timeouts = 0;
+      state.teamA.pairs = {};
+      state.teamB.pairs = {};
+      state.teamA.miniRotCount = 0;
+      state.teamB.miniRotCount = 0;
+      state.serveStreak = 0;
+      timeoutRemaining = 0;
+      saveState();
+      render();
+
+      const targetSets = state.mode === 'mini' ? 2 : 3;
+      if (state.teamA.sets >= targetSets || state.teamB.sets >= targetSets) {
+        openMatchEndModal(winnerName);
+      }
+    }
+    document.getElementById('setEndCancel').onclick = () => setEndModal.classList.remove('open');
+    document.getElementById('setEndConfirm').onclick = () => {
+      setEndModal.classList.remove('open');
+      advanceToNextSet();
+    };
+
+    function render() {
+      applyColors();
+      document.getElementById('nameA').textContent = state.teamA.name;
+      document.getElementById('nameB').textContent = state.teamB.name;
+      document.getElementById('setsA').textContent = state.teamA.sets;
+      document.getElementById('setsB').textContent = state.teamB.sets;
+      document.getElementById('scoreA').textContent = pad2(state.teamA.score);
+      document.getElementById('scoreB').textContent = pad2(state.teamB.score);
+
+      const sA = state.teamA.score, sB = state.teamB.score;
+      const targetSets = state.mode === 'mini' ? 2 : 3;
+      const isTieBreak = state.mode === 'mini'
+        ? (state.teamA.sets === 1 && state.teamB.sets === 1)
+        : (state.teamA.sets === 2 && state.teamB.sets === 2);
+      const spThreshold = isTieBreak ? 14 : 24;
+      const isSetPointA = sA >= spThreshold && sA > sB;
+      const isSetPointB = sB >= spThreshold && sB > sA;
+      document.getElementById('statusA').textContent = isSetPointA
+        ? (state.teamA.sets + 1 >= targetSets ? 'MAÇ SAYISI' : 'SET SAYISI')
+        : '';
+      document.getElementById('statusB').textContent = isSetPointB
+        ? (state.teamB.sets + 1 >= targetSets ? 'MAÇ SAYISI' : 'SET SAYISI')
+        : '';
+
+      const dotsA = document.getElementById('toDotsA').children;
+      const dotsB = document.getElementById('toDotsB').children;
+      for (let i = 0; i < 2; i++) {
+        dotsA[i].className = 'to-dot' + (i < state.teamA.timeouts ? ' active-a' : '');
+        dotsB[i].className = 'to-dot' + (i < state.teamB.timeouts ? ' active-b' : '');
+      }
+
+      document.getElementById('serveBtnA').classList.toggle('active', state.serving === 'A');
+      document.getElementById('serveBtnB').classList.toggle('active', state.serving === 'B');
+
+      const sideEl = document.getElementById('sideSets');
+      sideEl.innerHTML = '';
+      state.setsHistory.forEach((s) => {
+        const pill = document.createElement('div');
+        pill.className = 'side-set-pill';
+        pill.innerHTML = `<span>${s.a}</span><span>${s.b}</span>`;
+        sideEl.appendChild(pill);
+      });
+
+      const histEl = document.getElementById('setsHistory');
+      histEl.innerHTML = '<span class="label">Setler:</span>';
+      if (!state.setsHistory.length) {
+        const span = document.createElement('span');
+        span.textContent = 'Henüz tamamlanan set yok';
+        histEl.appendChild(span);
+      } else {
+        state.setsHistory.forEach((s, i) => {
+          const chip = document.createElement('span');
+          chip.className = 'set-chip';
+          chip.textContent = `${i + 1}. Set: ${s.a}-${s.b}`;
+          histEl.appendChild(chip);
+        });
+      }
+
+      renderTimer();
+      renderPlayers('A');
+      renderPlayers('B');
+    }
+
+    function addScore(teamKey, delta) {
+      pushHistory();
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      const next = Math.max(0, team.score + delta);
+      if (next === team.score) return;
+      team.score = next;
+      if (delta > 0) {
+        let shouldRotate = false;
+        if (state.serving !== teamKey) {
+          state.serving = teamKey;
+          state.serveStreak = 0;
+          shouldRotate = true;
+        } else if (state.mode === 'mini') {
+          state.serveStreak = (state.serveStreak || 0) + 1;
+          if (state.serveStreak >= 2) {
+            state.serveStreak = 0;
+            shouldRotate = true;
+          }
+        }
+        state.matchLog.push({
+          type: 'point',
+          setNo: currentSetNo(),
+          scoreA: state.teamA.score,
+          scoreB: state.teamB.score,
+          teamName: team.name,
+          text: `${team.name} sayı kazandı`,
+          time: formatTime(state.elapsedSeconds)
+        });
+        if (shouldRotate) {
+          animateGridFlip(teamKey, () => {
+            applyTeamRotation(team, true);
+          });
+        } else {
+          saveState();
+          render();
+        }
+      } else {
+        saveState();
+        render();
+      }
+      const other = state[teamKey === 'A' ? 'teamB' : 'teamA'];
+      const isTieBreak = state.mode === 'mini'
+        ? (state.teamA.sets === 1 && state.teamB.sets === 1)
+        : (state.teamA.sets === 2 && state.teamB.sets === 2);
+      const setTarget = isTieBreak ? 15 : 25;
+      if (delta > 0 && team.score >= setTarget && (team.score - other.score) >= 2) {
+        openSetEndPrompt(team.name);
+      }
+    }
+
+    function animateGridFlip(teamKey, mutateFn) {
+      const grid = document.getElementById('grid' + teamKey);
+      const before = {};
+      if (grid) {
+        grid.querySelectorAll('.player[data-pid]').forEach(el => {
+          const r = el.getBoundingClientRect();
+          before[el.dataset.pid] = { left: r.left, top: r.top };
+        });
+      }
+      mutateFn();
+      saveState();
+      render();
+      const gridAfter = document.getElementById('grid' + teamKey);
+      if (!gridAfter) return;
+      gridAfter.querySelectorAll('.player[data-pid]').forEach(el => {
+        const prev = before[el.dataset.pid];
+        if (!prev) return;
+        const next = el.getBoundingClientRect();
+        const dx = prev.left - next.left;
+        const dy = prev.top - next.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        el.style.position = 'relative';
+        el.style.zIndex = '20';
+        const anim = el.animate([
+          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.08)` },
+          { transform: 'translate3d(0, 0, 0) scale(1)' }
+        ], {
+          duration: 550,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+        });
+        anim.onfinish = () => { el.style.zIndex = ''; };
+      });
+    }
+
+    function applyTeamRotation(team, cw) {
+      if (state.mode === 'mini') {
+        const rc = team.miniRotCount || 0;
+        if (cw && rc >= 3) {
+          // 4. dönüşten itibaren: servisteki (pos1) çıkar, sıradaki yedek (5,6,7,8) servise girer
+          const exiting = team.lineup[0];
+          const entering = team.lineup[4];
+          team.lineup[0] = entering;
+          team.lineup[4] = team.lineup[5];
+          team.lineup[5] = team.lineup[6];
+          team.lineup[6] = team.lineup[7];
+          team.lineup[7] = exiting;
+          // Kalan saha oyuncuları bir adım saat yönünde kayar
+          const p2 = team.lineup[1], p3 = team.lineup[2], p4 = team.lineup[3];
+          team.lineup[1] = p3;
+          team.lineup[2] = p4;
+          team.lineup[3] = p2;
+          team.miniRotCount = rc + 1;
+        } else {
+          // İlk 3 dönüş: 1 numara saat yönünde 4 -> 3 -> 2 -> 1 döner
+          const act = team.lineup.slice(0, 4);
+          if (cw) act.push(act.shift());
+          else act.unshift(act.pop());
+          for (let i = 0; i < 4; i++) team.lineup[i] = act[i];
+          if (cw) team.miniRotCount = rc + 1;
+        }
+      } else {
+        const active = team.lineup.slice(0, 6);
+        if (cw) active.push(active.shift());
+        else active.unshift(active.pop());
+        for (let i = 0; i < 6; i++) team.lineup[i] = active[i];
+      }
+    }
+
+    function rotateTeam(teamKey, cw) {
+      pushHistory();
+      animateGridFlip(teamKey, () => {
+        const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+        applyTeamRotation(team, cw);
+      });
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        return;
+      }
+      timerRunning = true;
+      timerInterval = setInterval(() => {
+        if (timeoutRemaining > 0) timeoutRemaining--;
+        else state.elapsedSeconds++;
+        renderTimer();
+        saveState();
+      }, 1000);
+    }
+
+    function triggerTimeout(teamKey) {
+      pushHistory();
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      team.timeouts = (team.timeouts + 1) % 3;
+      if (team.timeouts > 0) {
+        timeoutRemaining = 30;
+        if (!timerRunning) toggleTimer();
+      } else {
+        timeoutRemaining = 0;
+      }
+      saveState();
+      render();
+    }
+
+    // Core button bindings
+    document.getElementById('scoreCardA').onclick = (e) => { if (e.target.id !== 'minusA') addScore('A', 1); };
+    document.getElementById('scoreCardB').onclick = (e) => { if (e.target.id !== 'minusB') addScore('B', 1); };
+    document.getElementById('minusA').onclick = (e) => { e.stopPropagation(); addScore('A', -1); };
+    document.getElementById('minusB').onclick = (e) => { e.stopPropagation(); addScore('B', -1); };
+    document.getElementById('setsA').onclick = () => { pushHistory(); state.teamA.sets++; saveState(); render(); };
+    document.getElementById('setsB').onclick = () => { pushHistory(); state.teamB.sets++; saveState(); render(); };
+    document.getElementById('toBtnA').onclick = () => triggerTimeout('A');
+    document.getElementById('toBtnB').onclick = () => triggerTimeout('B');
+    document.getElementById('timerDisplay').onclick = toggleTimer;
+    document.getElementById('serveBtnA').onclick = () => { state.serving = 'A'; saveState(); render(); };
+    document.getElementById('serveBtnB').onclick = () => { state.serving = 'B'; saveState(); render(); };
+    document.getElementById('rotACw').onclick = () => rotateTeam('A', true);
+    document.getElementById('rotACcw').onclick = () => rotateTeam('A', false);
+    document.getElementById('rotBCw').onclick = () => rotateTeam('B', true);
+    document.getElementById('rotBCcw').onclick = () => rotateTeam('B', false);
+    document.getElementById('newSetBtn').onclick = advanceToNextSet;
+
+    document.getElementById('undoBtn').onclick = () => {
+      if (!history.length) return;
+      state = JSON.parse(history.pop());
+      saveState();
+      render();
+    };
+
+    document.getElementById('swapBtn').onclick = () => {
+      pushHistory();
+      const tmp = state.teamA;
+      state.teamA = state.teamB;
+      state.teamB = tmp;
+      state.serving = state.serving === 'A' ? 'B' : 'A';
+      state.setsHistory = state.setsHistory.map(s => ({ a: s.b, b: s.a }));
+      saveState();
+      render();
+    };
+
+    document.getElementById('fullscreenBtn').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    // REPORT MODAL (PNG & PDF)
+    const reportModal = document.getElementById('reportModal');
+    function openReportModal() {
+      const setsStr = state.setsHistory.length
+        ? state.setsHistory.map((s, i) => `${i + 1}. Set: ${s.a}-${s.b}`).join(' | ')
+        : 'Tamamlanan set yok';
+      document.getElementById('reportHeaderSummary').innerHTML =
+        `<b>${state.teamA.name} ${state.teamA.sets} - ${state.teamB.sets} ${state.teamB.name}</b><br/>` +
+        `Anlık Skor: ${state.teamA.score}-${state.teamB.score} • Süre: ${formatTime(state.elapsedSeconds)}<br/>${setsStr}`;
+
+      const prev = document.getElementById('reportPreview');
+      prev.innerHTML = '';
+      if (!state.matchLog.length) {
+        prev.textContent = 'Henüz kayıtlı sayı veya oyuncu değişikliği yok.';
+      } else {
+        state.matchLog.forEach(entry => {
+          const row = document.createElement('div');
+          row.className = 'report-line' + (entry.type === 'sub' ? ' sub' : '');
+          row.innerHTML = `<span><b>S${entry.setNo}</b> • ${entry.scoreA}-${entry.scoreB}</span><span>${entry.text}</span>`;
+          prev.appendChild(row);
+        });
+      }
+      reportModal.classList.add('open');
+    }
+
+    document.getElementById('exportBtn').onclick = openReportModal;
+    document.getElementById('closeReport').onclick = () => reportModal.classList.remove('open');
+
+    document.getElementById('downloadPngBtn').onclick = () => {
+      const lines = state.matchLog.map(e =>
+        `S${e.setNo} | ${pad2(e.scoreA)}-${pad2(e.scoreB)} | ${e.text} (${e.time})`
+      );
+      if (!lines.length) lines.push('Henüz kayıtlı sayı veya oyuncu değişikliği yok.');
+
+      const width = 900;
+      const lineHeight = 28;
+      const headerHeight = 210;
+      const height = Math.max(420, headerHeight + lines.length * lineHeight + 60);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(32, 28, width - 64, 150);
+
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VOLEYBOL MAÇ SONUÇ RAPORU', width / 2, 66);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(`${state.teamA.name}  ${state.teamA.sets} - ${state.teamB.sets}  ${state.teamB.name}`, width / 2, 114);
+
+      const setsText = state.setsHistory.length
+        ? state.setsHistory.map((s, i) => `${i + 1}. Set: ${s.a}-${s.b}`).join('   |   ')
+        : `Anlık Skor: ${state.teamA.score}-${state.teamB.score}`;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(`${setsText}   •   Süre: ${formatTime(state.elapsedSeconds)}`, width / 2, 152);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 17px sans-serif';
+      ctx.fillText('Sayı Sayı Maç Akışı ve Oyuncu Değişiklikleri', 42, 212);
+
+      lines.forEach((txt, i) => {
+        const y = 246 + i * lineHeight;
+        const entry = state.matchLog[i];
+        ctx.fillStyle = entry && entry.type === 'sub' ? '#facc15' : '#f8fafc';
+        ctx.font = entry && entry.type === 'sub' ? 'bold 16px monospace' : '16px monospace';
+        ctx.fillText(txt, 42, y);
+      });
+
+      const link = document.createElement('a');
+      link.download = `mac-raporu-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+
+    document.getElementById('downloadPdfBtn').onclick = () => {
+      const setsHtml = state.setsHistory.length
+        ? state.setsHistory.map((s, i) => `<span style="margin-right:12px;"><b>${i + 1}. Set:</b> ${s.a}-${s.b}</span>`).join('')
+        : 'Tamamlanan set yok';
+
+      const rowsHtml = state.matchLog.length
+        ? state.matchLog.map(e => `
+            <tr style="background:${e.type === 'sub' ? '#fef9c3' : '#ffffff'};">
+              <td style="padding:6px 8px;border:1px solid #cbd5e1;">Set ${e.setNo}</td>
+              <td style="padding:6px 8px;border:1px solid #cbd5e1;font-weight:bold;">${pad2(e.scoreA)} - ${pad2(e.scoreB)}</td>
+              <td style="padding:6px 8px;border:1px solid #cbd5e1;">${e.text}</td>
+              <td style="padding:6px 8px;border:1px solid #cbd5e1;">${e.time}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="4" style="padding:10px;border:1px solid #cbd5e1;">Kayıtlı hareket yok.</td></tr>';
+
+      const win = window.open('', '_blank');
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="tr">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Maç Sonuç Raporu</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+            h1 { margin: 0 0 6px; font-size: 22px; }
+            .score { font-size: 26px; font-weight: bold; margin: 10px 0; }
+            .meta { color: #475569; margin-bottom: 16px; font-size: 14px; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; }
+            th { background: #1e293b; color: #fff; padding: 8px; text-align: left; }
+          </style>
+        </head>
+        <body>
+          <h1>Voleybol Maç Sonuç Raporu</h1>
+          <div class="score">${state.teamA.name} ${state.teamA.sets} - ${state.teamB.sets} ${state.teamB.name}</div>
+          <div class="meta">Anlık Skor: ${state.teamA.score}-${state.teamB.score} • Toplam Süre: ${formatTime(state.elapsedSeconds)}<br/>${setsHtml}</div>
+          <table>
+            <thead><tr><th>Set</th><th>Skor</th><th>Olay / Oyuncu Değişikliği</th><th>Süre</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <script>window.onload = function(){ window.print(); };<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    };
+
+    // SETTINGS MODAL LOGIC
+    const modal = document.getElementById('settingsModal');
+
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'dizilis') renderLineupEditor();
+      };
+    });
+
+    function renderRosterEditor() {
+      const list = activeRosterTeam === 'A' ? editRosterA : editRosterB;
+      const container = document.getElementById('rosterEditor');
+      container.innerHTML = '';
+      list.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'roster-row';
+        row.innerHTML = `<span class="roster-idx">${idx + 1}.</span>`;
+
+        const numInput = document.createElement('input');
+        numInput.type = 'text';
+        numInput.value = p.num;
+        numInput.placeholder = 'No';
+        numInput.oninput = () => { p.num = numInput.value.trim(); };
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = p.name;
+        nameInput.placeholder = `Oyuncu ${idx + 1} adı (opsiyonel)`;
+        nameInput.oninput = () => { p.name = nameInput.value; };
+
+        row.appendChild(numInput);
+        row.appendChild(nameInput);
+        container.appendChild(row);
+      });
+    }
+
+    function renderLineupEditor() {
+      const mode = document.getElementById('modeSelect').value;
+      const roster = activeLineupTeam === 'A' ? editRosterA : editRosterB;
+      const lineup = activeLineupTeam === 'A' ? editLineupA : editLineupB;
+      const container = document.getElementById('lineupEditor');
+      container.innerHTML = '';
+
+      const count = mode === 'mini' ? 8 : 6;
+      const labels = mode === 'mini'
+        ? ['Saha 1', 'Saha 2', 'Saha 3 (Servis)', 'Saha 4', 'Yedek 1', 'Yedek 2', 'Yedek 3', 'Yedek 4']
+        : ['Pozisyon 1', 'Pozisyon 2', 'Pozisyon 3', 'Pozisyon 4', 'Pozisyon 5 (Servis)', 'Pozisyon 6'];
+
+      for (let i = 0; i < count; i++) {
+        const wrap = document.createElement('div');
+        wrap.className = 'field';
+        const lbl = document.createElement('label');
+        lbl.textContent = labels[i];
+        const sel = document.createElement('select');
+        roster.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `${p.num || (p.id + 1)} - ${p.name || 'İsimsiz'}`;
+          if (lineup[i] === p.id) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.onchange = () => { lineup[i] = Number(sel.value); };
+        wrap.appendChild(lbl);
+        wrap.appendChild(sel);
+        container.appendChild(wrap);
+      }
+    }
+
+    document.getElementById('rosterTabA').onclick = () => {
+      activeRosterTeam = 'A';
+      document.getElementById('rosterTabA').classList.add('active');
+      document.getElementById('rosterTabB').classList.remove('active');
+      renderRosterEditor();
+    };
+    document.getElementById('rosterTabB').onclick = () => {
+      activeRosterTeam = 'B';
+      document.getElementById('rosterTabB').classList.add('active');
+      document.getElementById('rosterTabA').classList.remove('active');
+      renderRosterEditor();
+    };
+    document.getElementById('lineupTabA').onclick = () => {
+      activeLineupTeam = 'A';
+      document.getElementById('lineupTabA').classList.add('active');
+      document.getElementById('lineupTabB').classList.remove('active');
+      renderLineupEditor();
+    };
+    document.getElementById('lineupTabB').onclick = () => {
+      activeLineupTeam = 'B';
+      document.getElementById('lineupTabB').classList.add('active');
+      document.getElementById('lineupTabA').classList.remove('active');
+      renderLineupEditor();
+    };
+    document.getElementById('modeSelect').onchange = () => renderLineupEditor();
+
+    document.getElementById('settingsBtn').onclick = () => {
+      document.getElementById('modeSelect').value = state.mode;
+      document.getElementById('inputNameA').value = state.teamA.name;
+      document.getElementById('inputNameB').value = state.teamB.name;
+      document.getElementById('inputColorA').value = state.teamA.color;
+      document.getElementById('inputColorB').value = state.teamB.color;
+      editRosterA = JSON.parse(JSON.stringify(state.teamA.roster));
+      editRosterB = JSON.parse(JSON.stringify(state.teamB.roster));
+      editLineupA = [...state.teamA.lineup];
+      editLineupB = [...state.teamB.lineup];
+      renderRosterEditor();
+      renderLineupEditor();
+      modal.classList.add('open');
+    };
+
+    document.getElementById('closeSettings').onclick = () => modal.classList.remove('open');
+
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      pushHistory();
+      state.mode = document.getElementById('modeSelect').value;
+      state.teamA.name = document.getElementById('inputNameA').value.trim() || '1. Takım';
+      state.teamB.name = document.getElementById('inputNameB').value.trim() || '2. Takım';
+      state.teamA.color = document.getElementById('inputColorA').value;
+      state.teamB.color = document.getElementById('inputColorB').value;
+      state.teamA.roster = editRosterA;
+      state.teamB.roster = editRosterB;
+      state.teamA.lineup = editLineupA;
+      state.teamB.lineup = editLineupB;
+      selectedSwap = null;
+      saveState();
+      render();
+      modal.classList.remove('open');
+    };
+
+    document.getElementById('resetMatchBtn').onclick = () => {
+      if (!confirm('Tüm skorlar, setler ve süre sıfırlansın mı?')) return;
+      state = initialState();
+      history = [];
+      timeoutRemaining = 0;
+      if (timerRunning) toggleTimer();
+      saveState();
+      render();
+      modal.classList.remove('open');
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    render();
+  </script>
+</body>
+</html>

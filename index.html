@@ -1321,6 +1321,7 @@
       team.score = next;
       if (delta > 0) {
         let shouldRotate = false;
+        let rotateBoth = false;
         if (state.serving !== teamKey) {
           state.serving = teamKey;
           state.serveStreak = 0;
@@ -1329,7 +1330,7 @@
           state.serveStreak = (state.serveStreak || 0) + 1;
           if (state.serveStreak >= 2) {
             state.serveStreak = 0;
-            shouldRotate = true;
+            rotateBoth = true;
           }
         }
         state.matchLog.push({
@@ -1341,7 +1342,15 @@
           text: `${team.name} sayı kazandı`,
           time: formatTime(state.elapsedSeconds)
         });
-        if (shouldRotate) {
+        if (rotateBoth) {
+          // Mini voleybol: aynı oyuncu üst üste 2 servis sayısı alırsa İKİ TAKIM DA 1 pozisyon döner
+          animateGridFlip('A', () => {
+            applyTeamRotation(state.teamA, true);
+          });
+          animateGridFlip('B', () => {
+            applyTeamRotation(state.teamB, true);
+          });
+        } else if (shouldRotate) {
           animateGridFlip(teamKey, () => {
             applyTeamRotation(team, true);
           });

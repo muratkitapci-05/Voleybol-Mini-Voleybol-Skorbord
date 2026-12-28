@@ -1619,8 +1619,16 @@
     document.getElementById('scoreCardB').onclick = (e) => { if (e.target.id !== 'minusB') addScore('B', 1); };
     document.getElementById('minusA').onclick = (e) => { e.stopPropagation(); addScore('A', -1); };
     document.getElementById('minusB').onclick = (e) => { e.stopPropagation(); addScore('B', -1); };
-    document.getElementById('setsA').onclick = () => { pushHistory(); state.teamA.sets++; saveState(); render(); };
-    document.getElementById('setsB').onclick = () => { pushHistory(); state.teamB.sets++; saveState(); render(); };
+    document.getElementById('setsA').onclick = () => {
+      const targetSets = (state.rules && state.rules.winSets) || (state.mode === 'mini' ? 2 : 3);
+      if (state.teamA.sets >= targetSets || state.teamB.sets >= targetSets) return;
+      openSetEndPrompt('A');
+    };
+    document.getElementById('setsB').onclick = () => {
+      const targetSets = (state.rules && state.rules.winSets) || (state.mode === 'mini' ? 2 : 3);
+      if (state.teamA.sets >= targetSets || state.teamB.sets >= targetSets) return;
+      openSetEndPrompt('B');
+    };
     document.getElementById('toBtnA').onclick = () => triggerTimeout('A');
     document.getElementById('toBtnB').onclick = () => triggerTimeout('B');
     document.getElementById('timerDisplay').onclick = toggleTimer;

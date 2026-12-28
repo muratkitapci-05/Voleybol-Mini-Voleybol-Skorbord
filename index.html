@@ -1164,6 +1164,7 @@
           const p = getPlayer(team, pid);
           const div = document.createElement('div');
           div.className = 'player bench';
+          div.dataset.pid = String(pid);
           if (selectedSwap && selectedSwap.team === teamKey && selectedSwap.index === realIdx) {
             div.classList.add('selected');
           }
@@ -1531,8 +1532,9 @@
     function animateGridFlip(teamKey, mutateFn) {
       const grid = document.getElementById('grid' + teamKey);
       const before = {};
-      if (grid) {
-        grid.querySelectorAll('.player[data-pid]').forEach(el => {
+      const halfBefore = document.getElementById('court' + teamKey);
+      if (halfBefore) {
+        halfBefore.querySelectorAll('.player[data-pid]').forEach(el => {
           const r = el.getBoundingClientRect();
           before[el.dataset.pid] = { left: r.left, top: r.top };
         });
@@ -1540,9 +1542,9 @@
       mutateFn();
       saveState();
       render();
-      const gridAfter = document.getElementById('grid' + teamKey);
-      if (!gridAfter) return;
-      gridAfter.querySelectorAll('.player[data-pid]').forEach(el => {
+      const halfAfter = document.getElementById('court' + teamKey);
+      if (!halfAfter) return;
+      halfAfter.querySelectorAll('.player[data-pid]').forEach(el => {
         const prev = before[el.dataset.pid];
         if (!prev) return;
         const next = el.getBoundingClientRect();
@@ -1579,9 +1581,17 @@
           team.lineup[6] = team.lineup[7];
           team.lineup[7] = exiting;
         } else {
-          const act = team.lineup.slice(0, 4);
-          act.unshift(act.pop());
-          for (let i = 0; i < 4; i++) team.lineup[i] = act[i];
+          // Exact inverse of CW mini rotation: serve returns to bench front, bench end returns to exit slot
+          const old0 = team.lineup[0], old1 = team.lineup[1], old2 = team.lineup[2], old3 = team.lineup[3];
+          const old4 = team.lineup[4], old5 = team.lineup[5], old6 = team.lineup[6], old7 = team.lineup[7];
+          team.lineup[0] = old3;
+          team.lineup[1] = old7;
+          team.lineup[2] = old1;
+          team.lineup[3] = old2;
+          team.lineup[4] = old0;
+          team.lineup[5] = old4;
+          team.lineup[6] = old5;
+          team.lineup[7] = old6;
         }
       } else {
         const active = team.lineup.slice(0, 6);

@@ -1323,7 +1323,11 @@
     };
     document.getElementById('matchEndResetBtn').onclick = () => {
       matchEndModal.classList.remove('open');
+      const keepMode = state.mode;
+      const keepRules = state.rules;
       state = initialState();
+      state.mode = keepMode;
+      if (keepRules) state.rules = keepRules;
       history = [];
       timeoutRemaining = 0;
       if (timerRunning) toggleTimer();
@@ -2157,7 +2161,11 @@
 
     document.getElementById('resetMatchBtn').onclick = () => {
       if (!confirm('Tüm skorlar, setler ve süre sıfırlansın mı?')) return;
+      const keepMode = state.mode;
+      const keepRules = state.rules;
       state = initialState();
+      state.mode = keepMode;
+      if (keepRules) state.rules = keepRules;
       history = [];
       timeoutRemaining = 0;
       if (timerRunning) toggleTimer();

@@ -1500,13 +1500,54 @@
           time: formatTime(state.elapsedSeconds)
         });
         if (rotateBoth) {
-          // Mini voleybol: aynı oyuncu üst üste 2 servis sayısı alırsa İKİ TAKIM DA 1 pozisyon döner
-          animateGridFlip('A', () => {
-            applyTeamRotation(state.teamA, true);
-          });
-          animateGridFlip('B', () => {
-            applyTeamRotation(state.teamB, true);
-          });
+          // Mini voleybol: İKİ TAKIM DA aynı anda tek render() ile animasyonlu döner
+          const snapTeam = (tk) => {
+            const half = document.getElementById('court' + tk);
+            const byPid = {};
+            const slots = [];
+            if (half) {
+              half.querySelectorAll('.player[data-pid]').forEach((el, idx) => {
+                const r = el.getBoundingClientRect();
+                const pid = el.dataset.pid;
+                if (!byPid[pid]) byPid[pid] = [];
+                byPid[pid].push({ left: r.left, top: r.top });
+                slots.push({ left: r.left, top: r.top, idx });
+              });
+            }
+            return { byPid, slots };
+          };
+          const snapA = snapTeam('A');
+          const snapB = snapTeam('B');
+          applyTeamRotation(state.teamA, true);
+          applyTeamRotation(state.teamB, true);
+          saveState();
+          render();
+          const playTeam = (tk, snap) => {
+            const half = document.getElementById('court' + tk);
+            if (!half) return;
+            half.querySelectorAll('.player[data-pid]').forEach((el, idx) => {
+              const pid = el.dataset.pid;
+              const pool = snap.byPid[pid];
+              const prev = (pool && pool.length) ? pool.shift() : snap.slots[(idx + 1) % Math.max(1, snap.slots.length)];
+              if (!prev) return;
+              const next = el.getBoundingClientRect();
+              const dx = prev.left - next.left;
+              const dy = prev.top - next.top;
+              if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+              el.style.position = 'relative';
+              el.style.zIndex = '25';
+              const anim = el.animate([
+                { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.06)` },
+                { transform: 'translate3d(0, 0, 0) scale(1)' }
+              ], {
+                duration: 520,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+              });
+              anim.onfinish = () => { el.style.zIndex = ''; };
+            });
+          };
+          playTeam('A', snapA);
+          playTeam('B', snapB);
         } else if (shouldRotate) {
           animateGridFlip(teamKey, () => {
             applyTeamRotation(team, true);

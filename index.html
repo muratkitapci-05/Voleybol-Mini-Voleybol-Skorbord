@@ -948,6 +948,7 @@
         timeouts: 0,
         roster: createDefaultRoster(),
         lineup: [3, 0, 1, 2, 4, 5, 6, 7],
+        startingLineup: [3, 0, 1, 2, 4, 5, 6, 7],
         pairs: {},
         miniRotCount: 0
       },
@@ -959,6 +960,7 @@
         timeouts: 0,
         roster: createDefaultRoster(),
         lineup: [3, 0, 1, 2, 4, 5, 6, 7],
+        startingLineup: [3, 0, 1, 2, 4, 5, 6, 7],
         pairs: {},
         miniRotCount: 0
       },
@@ -1381,9 +1383,11 @@
         if (nextSetNo === 2) {
           // 2. set: 1-4 ile 5-8 otomatik yer değiştirir
           [state.teamA, state.teamB].forEach(t => {
-            const first4 = t.lineup.slice(0, 4);
-            const next4 = t.lineup.slice(4, 8);
-            t.lineup = [...next4, ...first4];
+            const base = t.startingLineup || t.lineup;
+            const first4 = base.slice(0, 4);
+            const next4 = base.slice(4, 8);
+            t.startingLineup = [...next4, ...first4];
+            t.lineup = [...t.startingLineup];
             t.miniRotCount = 0;
           });
           saveState();
@@ -1409,8 +1413,10 @@
       }
       // İlk 8 oyuncu ID'sini (0..7) temel alarak seçilen döngüsel sırayı uygula
       const baseIds = [0, 1, 2, 3, 4, 5, 6, 7];
-      state.teamA.lineup = buildCyclicLineup(baseIds, startA);
-      state.teamB.lineup = buildCyclicLineup(baseIds, startB);
+      state.teamA.startingLineup = buildCyclicLineup(baseIds, startA);
+      state.teamB.startingLineup = buildCyclicLineup(baseIds, startB);
+      state.teamA.lineup = [...state.teamA.startingLineup];
+      state.teamB.lineup = [...state.teamB.startingLineup];
       state.teamA.miniRotCount = 0;
       state.teamB.miniRotCount = 0;
       state.serveStreak = 0;
@@ -2062,7 +2068,7 @@
         });
       } else {
         container.style.gridTemplateColumns = '1fr 1fr';
-        const labels = ['Saha 1 (Servis)', 'Saha 2', 'Saha 3', 'Saha 4', 'Bench 5', 'Bench 6', 'Bench 7', 'Bench 8'];
+        const labels = ['Pozisyon 1 (Servis)', 'Pozisyon 2', 'Pozisyon 3', 'Pozisyon 4', 'Bench 1', 'Bench 2', 'Bench 3', 'Bench 4'];
         for (let i = 0; i < 8; i++) {
           const wrap = document.createElement('div');
           wrap.className = 'field';
@@ -2125,8 +2131,8 @@
       document.getElementById('inputColorB').value = state.teamB.color;
       editRosterA = JSON.parse(JSON.stringify(state.teamA.roster));
       editRosterB = JSON.parse(JSON.stringify(state.teamB.roster));
-      editLineupA = [...state.teamA.lineup];
-      editLineupB = [...state.teamB.lineup];
+      editLineupA = [...(state.teamA.startingLineup || state.teamA.lineup)];
+      editLineupB = [...(state.teamB.startingLineup || state.teamB.lineup)];
       renderRosterEditor();
       renderLineupEditor();
       modal.classList.add('open');
@@ -2151,8 +2157,10 @@
       state.teamB.color = document.getElementById('inputColorB').value;
       state.teamA.roster = editRosterA;
       state.teamB.roster = editRosterB;
-      state.teamA.lineup = editLineupA;
-      state.teamB.lineup = editLineupB;
+      state.teamA.startingLineup = [...editLineupA];
+      state.teamB.startingLineup = [...editLineupB];
+      state.teamA.lineup = [...editLineupA];
+      state.teamB.lineup = [...editLineupB];
       selectedSwap = null;
       saveState();
       render();

@@ -311,8 +311,8 @@
       overflow: hidden;
     }
     .court-half.mini-layout .players-grid {
-      gap: 10px 6px;
-      padding: 2px 2px;
+      gap: 20px 8px;
+      padding: 8px 4px 12px;
     }
     .court-half.mini-layout .player-circle {
       width: 46px;
@@ -343,10 +343,10 @@
     .players-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 14px 20px;
+      gap: 22px 18px;
       justify-items: center;
       align-items: start;
-      padding: 4px 10px;
+      padding: 10px 10px 14px;
       flex: 1;
     }
 
@@ -1530,13 +1530,16 @@
     }
 
     function animateGridFlip(teamKey, mutateFn) {
-      const grid = document.getElementById('grid' + teamKey);
-      const before = {};
       const halfBefore = document.getElementById('court' + teamKey);
+      const beforeByPid = {};
+      const beforeSlots = [];
       if (halfBefore) {
-        halfBefore.querySelectorAll('.player[data-pid]').forEach(el => {
+        halfBefore.querySelectorAll('.player[data-pid]').forEach((el, idx) => {
           const r = el.getBoundingClientRect();
-          before[el.dataset.pid] = { left: r.left, top: r.top };
+          const pid = el.dataset.pid;
+          if (!beforeByPid[pid]) beforeByPid[pid] = [];
+          beforeByPid[pid].push({ left: r.left, top: r.top });
+          beforeSlots.push({ left: r.left, top: r.top, idx });
         });
       }
       mutateFn();
@@ -1544,20 +1547,22 @@
       render();
       const halfAfter = document.getElementById('court' + teamKey);
       if (!halfAfter) return;
-      halfAfter.querySelectorAll('.player[data-pid]').forEach(el => {
-        const prev = before[el.dataset.pid];
+      halfAfter.querySelectorAll('.player[data-pid]').forEach((el, idx) => {
+        const pid = el.dataset.pid;
+        const pool = beforeByPid[pid];
+        const prev = (pool && pool.length) ? pool.shift() : beforeSlots[(idx + 1) % Math.max(1, beforeSlots.length)];
         if (!prev) return;
         const next = el.getBoundingClientRect();
         const dx = prev.left - next.left;
         const dy = prev.top - next.top;
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
         el.style.position = 'relative';
-        el.style.zIndex = '20';
+        el.style.zIndex = '25';
         const anim = el.animate([
-          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.08)` },
+          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.06)` },
           { transform: 'translate3d(0, 0, 0) scale(1)' }
         ], {
-          duration: 550,
+          duration: 520,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
         });
         anim.onfinish = () => { el.style.zIndex = ''; };

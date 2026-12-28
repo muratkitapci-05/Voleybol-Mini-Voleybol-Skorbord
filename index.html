@@ -2067,26 +2067,40 @@
           container.appendChild(wrap);
         });
       } else {
+        // File üstte olacak şekilde:
+        // Satır 1 (Ön): Pozisyon 3 | Pozisyon 2
+        // Satır 2 (Arka): Pozisyon 4 | Pozisyon 1 (Servis)
+        // Satır 3 (Bench): Bench 4 | Bench 1
+        // Satır 4 (Bench): Bench 3 | Bench 2
         container.style.gridTemplateColumns = '1fr 1fr';
-        const labels = ['Pozisyon 1 (Servis)', 'Pozisyon 2', 'Pozisyon 3', 'Pozisyon 4', 'Bench 1', 'Bench 2', 'Bench 3', 'Bench 4'];
-        for (let i = 0; i < 8; i++) {
+        const miniSlots = [
+          { idx: 2, label: 'Pozisyon 3' },
+          { idx: 1, label: 'Pozisyon 2' },
+          { idx: 3, label: 'Pozisyon 4' },
+          { idx: 0, label: 'Pozisyon 1 (Servis)' },
+          { idx: 7, label: 'Bench 4' },
+          { idx: 4, label: 'Bench 1' },
+          { idx: 6, label: 'Bench 3' },
+          { idx: 5, label: 'Bench 2' }
+        ];
+        miniSlots.forEach(slot => {
           const wrap = document.createElement('div');
           wrap.className = 'field';
           const lbl = document.createElement('label');
-          lbl.textContent = labels[i];
+          lbl.textContent = slot.label;
           const sel = document.createElement('select');
           roster.forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.id;
             opt.textContent = `${p.num || (p.id + 1)} ${p.name ? '- ' + p.name : ''}`;
-            if (lineup[i] === p.id) opt.selected = true;
+            if (lineup[slot.idx] === p.id) opt.selected = true;
             sel.appendChild(opt);
           });
-          sel.onchange = () => { lineup[i] = Number(sel.value); };
+          sel.onchange = () => { lineup[slot.idx] = Number(sel.value); };
           wrap.appendChild(lbl);
           wrap.appendChild(sel);
           container.appendChild(wrap);
-        }
+        });
       }
     }
 

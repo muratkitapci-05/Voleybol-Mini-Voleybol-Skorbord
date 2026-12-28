@@ -929,7 +929,7 @@
     const STORAGE_KEY = 'voleybol_skorbord_v3';
 
     function createDefaultRoster() {
-      return Array.from({ length: 12 }, (_, i) => ({
+      return Array.from({ length: 14 }, (_, i) => ({
         id: i,
         num: String(i + 1),
         name: '',
@@ -1975,7 +1975,13 @@
 
       const positions = ['', 'Pasör', 'Pasör Çaprazı', 'Smaçör', 'Libero'];
 
-      list.forEach((p, idx) => {
+      const activeMode = document.getElementById('modeSelect').value;
+      const maxPlayers = activeMode === 'mini' ? 12 : 14;
+      while (list.length < maxPlayers) {
+        const nid = list.length;
+        list.push({ id: nid, num: String(nid + 1), name: '', surname: '', position: '' });
+      }
+      list.slice(0, maxPlayers).forEach((p, idx) => {
         if (p.surname === undefined) p.surname = '';
         if (p.position === undefined) p.position = '';
 
@@ -2023,6 +2029,9 @@
       document.getElementById('modeSelect').value = mode;
       document.getElementById('modeBtnStandard').classList.toggle('active', mode === 'standard');
       document.getElementById('modeBtnMini').classList.toggle('active', mode === 'mini');
+      const kadroTab = document.querySelector('.tab-btn[data-tab="kadro"]');
+      if (kadroTab) kadroTab.textContent = mode === 'mini' ? 'Kadro (1-12)' : 'Kadro (1-14)';
+      renderRosterEditor();
       renderLineupEditor();
     }
     document.getElementById('modeBtnStandard').onclick = () => {
@@ -2054,7 +2063,7 @@
           const lbl = document.createElement('label');
           lbl.textContent = `Poz. ${names[posIdx]}`;
           const sel = document.createElement('select');
-          roster.forEach(p => {
+          roster.slice(0, mode === 'mini' ? 12 : 14).forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.id;
             opt.textContent = `${p.num || (p.id + 1)} ${p.name ? '- ' + p.name : ''}`;
@@ -2089,7 +2098,7 @@
           const lbl = document.createElement('label');
           lbl.textContent = slot.label;
           const sel = document.createElement('select');
-          roster.forEach(p => {
+          roster.slice(0, mode === 'mini' ? 12 : 14).forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.id;
             opt.textContent = `${p.num || (p.id + 1)} ${p.name ? '- ' + p.name : ''}`;

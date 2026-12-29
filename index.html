@@ -799,6 +799,27 @@
     </div>
   </div>
 
+  <!-- Mandatory Libero Partner Selection Modal -->
+  <div class="modal-backdrop" id="liberoPartnerModal">
+    <div class="modal compact" style="max-width:360px;">
+      <h2 style="justify-content:center; color:var(--accent);">Libero Eş Oyuncu Seç</h2>
+      <div id="liberoPartnerText" class="hint" style="font-size:0.86rem; color:var(--text);"></div>
+      <div class="sub-list" id="liberoPartnerList"></div>
+    </div>
+  </div>
+
+  <!-- Libero Enter Prompt Modal (Pos 2 -> Pos 1) -->
+  <div class="modal-backdrop" id="liberoEnterModal">
+    <div class="modal compact" style="max-width:340px;">
+      <h2 style="justify-content:center; color:var(--accent);">Libero Girsin mi?</h2>
+      <div id="liberoEnterText" style="font-size:0.92rem; color:var(--text);"></div>
+      <div class="grid-2" style="margin-top:6px;">
+        <button class="btn btn-secondary" id="liberoEnterNo">Hayır</button>
+        <button class="btn btn-primary" id="liberoEnterYes">Evet, Girsin</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Substitution Modal (Long Press) -->
   <div class="modal-backdrop" id="subModal">
     <div class="modal">
@@ -889,7 +910,7 @@
             <input type="number" id="ruleTimeoutCount" min="0" max="5" value="2" />
           </div>
           <div class="field">
-            <label for="ruleWinSets">Kaç Sette Biter</label>
+            <label for="ruleWinSets">Kazanılmış Kaç Sette Bitsin</label>
             <input type="number" id="ruleWinSets" min="1" max="5" value="3" />
           </div>
         </div>
@@ -980,6 +1001,7 @@
         lineup: [3, 0, 1, 2, 4, 5, 6, 7],
         startingLineup: [3, 0, 1, 2, 4, 5, 6, 7],
         pairs: {},
+        subCount: {},
         miniRotCount: 0
       },
       teamB: {
@@ -992,6 +1014,7 @@
         lineup: [3, 0, 1, 2, 4, 5, 6, 7],
         startingLineup: [3, 0, 1, 2, 4, 5, 6, 7],
         pairs: {},
+        subCount: {},
         miniRotCount: 0
       },
       serving: 'A',
@@ -1153,7 +1176,9 @@
       const onCourtCount = state.mode === 'mini' ? 4 : 6;
       // Map visual grid slots to logical rotation indices (0 = serve zone #1)
       let displayOrder;
-      if (state.mode === 'mini') {
+      if (state.mode === 'standard') {
+        if (!checkMissingLiberoPartner('A')) checkMissingLiberoPartner('B');
+      } else if (state.mode === 'mini') {
         // Left (A): Row1 [p2,p3], Row2 [serve,exit] -> [2, 3, 0, 1]
         // Right (B): Row1 [exit,serve], Row2 [p2,p3] -> [1, 0, 2, 3]
         displayOrder = teamKey === 'A' ? [2, 3, 0, 1] : [1, 0, 2, 3];
@@ -1263,6 +1288,96 @@
 
     // SUBSTITUTION MODAL (LONG PRESS)
     const subModal = document.getElementById('subModal');
+    function isLiberoPlayer(p) {
+      return p && p.position === 'Libero';
+    }
+
+    function checkMissingLiberoPartner(teamKey) {
+      if (state.mode !== 'standard') return false;
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      const onCourt = team.lineup.slice(0, 6);
+      const activeSet = new Set(onCourt);
+      for (let i = 0; i < onCourt.length; i++) {
+        const pid = onCourt[i];
+        const p = getPlayer(team, pid);
+        if (isLiberoPlayer(p) && (!team.pairs || team.pairs[pid] === undefined)) {
+          openLiberoPartnerModal(teamKey, pid);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function openLiberoPartnerModal(teamKey, liberoId) {
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      const lib = getPlayer(team, liberoId);
+      const onCourtSet = new Set(team.lineup.slice(0, 6));
+      const candidates = team.roster.slice(0, 14).filter(p => !onCourtSet.has(p.id) && !isLiberoPlayer(p));
+      const modalEl = document.getElementById('liberoPartnerModal');
+      document.getElementById('liberoPartnerText').textContent =
+        `${team.name} — Libero #${lib.num}${lib.name ? ' ' + lib.name : ''} için bu setin eş oyuncusunu seçin (zorunlu):`;
+      const listEl = document.getElementById('liberoPartnerList');
+      listEl.innerHTML = '';
+      if (!candidates.length) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-secondary';
+        btn.textContent = 'Uygun yedek yok, kapat';
+        btn.onclick = () => modalEl.classList.remove('open');
+        listEl.appendChild(btn);
+      } else {
+        candidates.forEach(cand => {
+          const btn = document.createElement('button');
+          btn.className = 'sub-item';
+          btn.innerHTML = `<div style="display:flex;align-items:center;"><span class="sub-num">${cand.num}</span><span>${cand.name || 'Oyuncu ' + cand.num}</span></div><span class="hint">Eş Seç</span>`;
+          btn.onclick = () => {
+            if (!team.pairs) team.pairs = {};
+            team.pairs[liberoId] = cand.id;
+            saveState();
+            modalEl.classList.remove('open');
+            render();
+            // Continue checking if the other team also has an unpaired libero
+            if (!checkMissingLiberoPartner('A')) checkMissingLiberoPartner('B');
+          };
+          listEl.appendChild(btn);
+        });
+      }
+      modalEl.classList.add('open');
+    }
+
+    function openLiberoEnterPrompt(teamKey, partnerPid, liberoPid) {
+      const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
+      const partner = getPlayer(team, partnerPid);
+      const libero = getPlayer(team, liberoPid);
+      const modalEl = document.getElementById('liberoEnterModal');
+      document.getElementById('liberoEnterText').textContent =
+        `${team.name}: #${partner.num}${partner.name ? ' ' + partner.name : ''} 1 numaraya döndü. Libero #${libero.num}${libero.name ? ' ' + libero.name : ''} girsin mi?`;
+      document.getElementById('liberoEnterNo').onclick = () => modalEl.classList.remove('open');
+      document.getElementById('liberoEnterYes').onclick = () => {
+        const courtIdx = team.lineup.indexOf(partnerPid);
+        const benchIdx = team.lineup.indexOf(liberoPid);
+        if (courtIdx !== -1 && courtIdx < 6) {
+          pushHistory();
+          team.lineup[courtIdx] = liberoPid;
+          if (benchIdx !== -1) team.lineup[benchIdx] = partnerPid;
+          delete team.pairs[partnerPid];
+          team.pairs[liberoPid] = partnerPid;
+          state.matchLog.push({
+            type: 'sub',
+            setNo: currentSetNo(),
+            scoreA: state.teamA.score,
+            scoreB: state.teamB.score,
+            teamName: team.name,
+            text: `Libero Giriş (${team.name}): #${partner.num} çıktı → #${libero.num} girdi`,
+            time: formatTime(state.elapsedSeconds)
+          });
+          saveState();
+          render();
+        }
+        modalEl.classList.remove('open');
+      };
+      modalEl.classList.add('open');
+    }
+
     function openSubModal(teamKey, courtIdx) {
       const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
       const currentPid = team.lineup[courtIdx];
@@ -1277,16 +1392,36 @@
       subList.innerHTML = '';
 
       const pairedId = team.pairs ? team.pairs[currentPid] : undefined;
+      const pairedP = pairedId !== undefined ? getPlayer(team, pairedId) : null;
+      const involvesLibero = isLiberoPlayer(currentP) || isLiberoPlayer(pairedP);
+      const mySubs = (team.subCount && team.subCount[currentPid]) || 0;
       let candidates = [];
 
-      if (pairedId !== undefined) {
+      if (!involvesLibero && mySubs >= 2) {
         document.getElementById('subSubtitle').textContent =
-          'Bu oyuncunun daha önce değiştiği eş oyuncu:';
-        candidates = [getPlayer(team, pairedId)];
+          'Bu oyuncunun bu set için değişim hakkı bitmiştir.';
+        const msg = document.createElement('div');
+        msg.className = 'hint';
+        msg.style.color = '#f87171';
+        msg.style.fontWeight = '700';
+        msg.style.textAlign = 'center';
+        msg.style.padding = '12px 0';
+        msg.textContent = 'Bu oyuncunun bu set için değişim hakkı bitmiştir.';
+        subList.appendChild(msg);
+        subModal.classList.add('open');
+        return;
+      }
+
+      if (pairedId !== undefined) {
+        document.getElementById('subSubtitle').textContent = involvesLibero
+          ? 'Libero eş oyuncu (sınırsız değişim):'
+          : 'Bu oyuncunun daha önce değiştiği eş oyuncu:';
+        candidates = [pairedP];
       } else {
         document.getElementById('subSubtitle').textContent =
           'Sahaya girmesi için listeden bir oyuncu seçin:';
-        candidates = team.roster.filter(p => !activeIds.has(p.id));
+        const maxRoster = state.mode === 'mini' ? 12 : 14;
+        candidates = team.roster.slice(0, maxRoster).filter(p => !activeIds.has(p.id));
       }
 
       if (!candidates.length) {
@@ -1318,6 +1453,12 @@
             delete team.pairs[currentPid];
             delete team.pairs[cand.id];
             team.pairs[cand.id] = currentPid;
+
+            if (!isLiberoPlayer(currentP) && !isLiberoPlayer(cand)) {
+              if (!team.subCount) team.subCount = {};
+              team.subCount[currentPid] = (team.subCount[currentPid] || 0) + 1;
+              team.subCount[cand.id] = (team.subCount[cand.id] || 0) + 1;
+            }
 
             const outLabel = `${currentP.num}${currentP.name ? ' ' + currentP.name : ''}`;
             const inLabel = `${cand.num}${cand.name ? ' ' + cand.name : ''}`;
@@ -1408,6 +1549,8 @@
       state.teamB.timeouts = 0;
       state.teamA.pairs = {};
       state.teamB.pairs = {};
+      state.teamA.subCount = {};
+      state.teamB.subCount = {};
       state.teamA.miniRotCount = 0;
       state.teamB.miniRotCount = 0;
       state.serveStreak = 0;
@@ -1708,6 +1851,41 @@
         if (cw) active.push(active.shift());
         else active.unshift(active.pop());
         for (let i = 0; i < 6; i++) team.lineup[i] = active[i];
+
+        // Oyun kuralı: Libero 5 numaradan 4 numaraya (ön hat, index 3) geçtiğinde otomatik çıkar, eş oyuncusu girer
+        if (cw) {
+          const pos4Pid = team.lineup[3];
+          const pos4Player = getPlayer(team, pos4Pid);
+          if (isLiberoPlayer(pos4Player) && team.pairs && team.pairs[pos4Pid] !== undefined) {
+            const partnerId = team.pairs[pos4Pid];
+            const partnerPlayer = getPlayer(team, partnerId);
+            const benchIdx = team.lineup.indexOf(partnerId);
+            team.lineup[3] = partnerId;
+            if (benchIdx !== -1) team.lineup[benchIdx] = pos4Pid;
+            delete team.pairs[pos4Pid];
+            team.pairs[partnerId] = pos4Pid;
+            state.matchLog.push({
+              type: 'sub',
+              setNo: currentSetNo(),
+              scoreA: state.teamA.score,
+              scoreB: state.teamB.score,
+              teamName: team.name,
+              text: `Libero Oto (${team.name}): #${pos4Player.num} çıktı → #${partnerPlayer.num} girdi`,
+              time: formatTime(state.elapsedSeconds)
+            });
+          }
+          // Libero'nun eş oyuncusu 2'den 1'e (servis bölgesi, index 0) döndüğünde sor: Libero girsin mi?
+          const pos1Pid = team.lineup[0];
+          const pos1Player = getPlayer(team, pos1Pid);
+          if (!isLiberoPlayer(pos1Player) && team.pairs && team.pairs[pos1Pid] !== undefined) {
+            const pId = team.pairs[pos1Pid];
+            const pObj = getPlayer(team, pId);
+            if (isLiberoPlayer(pObj)) {
+              const tk = (team === state.teamA) ? 'A' : 'B';
+              setTimeout(() => openLiberoEnterPrompt(tk, pos1Pid, pId), 260);
+            }
+          }
+        }
       }
     }
 
@@ -2265,6 +2443,7 @@
       saveState();
       render();
       modal.classList.remove('open');
+      if (!checkMissingLiberoPartner('A')) checkMissingLiberoPartner('B');
     };
 
     document.getElementById('resetMatchBtn').onclick = () => {

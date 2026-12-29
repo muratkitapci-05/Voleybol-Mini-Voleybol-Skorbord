@@ -249,6 +249,28 @@
       align-items: center;
       padding: 2px 6px;
     }
+    .set-indicator {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      pointer-events: none;
+      user-select: none;
+      min-width: 36px;
+    }
+    .set-indicator .lbl {
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .set-indicator .num {
+      font-family: var(--font-digital);
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text);
+    }
     .icon-btn {
       background: transparent;
       border: none;
@@ -667,6 +689,10 @@
       <button class="icon-btn" id="swapBtn" title="Saha Değiştir">
         <svg viewBox="0 0 24 24"><path d="M17 4l4 4-4 4"/><path d="M3 8h18"/><path d="M7 20l-4-4 4-4"/><path d="M21 16H3"/></svg>
       </button>
+      <div class="set-indicator" aria-label="Oynanan Set">
+        <span class="lbl">SET</span>
+        <span class="num" id="currentSetNum">1</span>
+      </div>
 
       <button class="icon-btn" id="exportBtn" title="Sonuç Raporu (Görsel / PDF)">
         <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
@@ -1434,6 +1460,7 @@
       applyColors();
       document.getElementById('nameA').textContent = state.teamA.name;
       document.getElementById('nameB').textContent = state.teamB.name;
+      const csEl = document.getElementById('currentSetNum'); if (csEl) csEl.textContent = String(currentSetNo());
       document.getElementById('setsA').textContent = state.teamA.sets;
       document.getElementById('setsB').textContent = state.teamB.sets;
       document.getElementById('scoreA').textContent = pad2(state.teamA.score);

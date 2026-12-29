@@ -425,6 +425,13 @@
       background: var(--team-b-badge-bg);
       color: var(--team-b-badge-fg);
     }
+    .court-half.a .player-circle.is-libero,
+    .court-half.b .player-circle.is-libero {
+      background: #ffd60a;
+      color: #111317;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
     .player.bench .player-circle {
       width: 38px; height: 38px;
       font-size: 0.95rem;
@@ -1201,6 +1208,12 @@
         }
         const circle = document.createElement('div');
         circle.className = 'player-circle';
+        if (isLiberoPlayer(p)) {
+          circle.classList.add('is-libero');
+          const libStyle = pickLiberoStyle(team.color);
+          circle.style.background = libStyle.bg;
+          circle.style.color = libStyle.fg;
+        }
         circle.textContent = p.num || String(p.id + 1);
 
         if (state.serving === teamKey && idx === serveIndex) {
@@ -1288,6 +1301,30 @@
 
     // SUBSTITUTION MODAL (LONG PRESS)
     const subModal = document.getElementById('subModal');
+    function pickLiberoStyle(hexColor) {
+      const hex = (hexColor || '#444444').replace('#', '');
+      const r = parseInt(hex.length === 3 ? hex[0]+hex[0] : hex.slice(0,2), 16) || 0;
+      const g = parseInt(hex.length === 3 ? hex[1]+hex[1] : hex.slice(2,4), 16) || 0;
+      const b = parseInt(hex.length === 3 ? hex[2]+hex[2] : hex.slice(4,6), 16) || 0;
+      const candidates = [
+        { bg: '#ffd60a', fg: '#111317', r: 255, g: 214, b: 10 },
+        { bg: '#00d4ff', fg: '#111317', r: 0,   g: 212, b: 255 },
+        { bg: '#e040fb', fg: '#ffffff', r: 224, g: 64,  b: 251 },
+        { bg: '#ff5a1f', fg: '#ffffff', r: 255, g: 90,  b: 31 }
+      ];
+      let best = candidates[0];
+      let bestDist = -1;
+      for (const c of candidates) {
+        const dr = r - c.r, dg = g - c.g, db = b - c.b;
+        const dist = dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114;
+        if (dist > bestDist) {
+          bestDist = dist;
+          best = c;
+        }
+      }
+      return best;
+    }
+
     function isLiberoPlayer(p) {
       return p && p.position === 'Libero';
     }

@@ -1183,9 +1183,7 @@
       const onCourtCount = state.mode === 'mini' ? 4 : 6;
       // Map visual grid slots to logical rotation indices (0 = serve zone #1)
       let displayOrder;
-      if (state.mode === 'standard') {
-        if (!checkMissingLiberoPartner('A')) checkMissingLiberoPartner('B');
-      } else if (state.mode === 'mini') {
+      if (state.mode === 'mini') {
         // Left (A): Row1 [p2,p3], Row2 [serve,exit] -> [2, 3, 0, 1]
         // Right (B): Row1 [exit,serve], Row2 [p2,p3] -> [1, 0, 2, 3]
         displayOrder = teamKey === 'A' ? [2, 3, 0, 1] : [1, 0, 2, 3];
@@ -2344,12 +2342,19 @@
         container.style.gridTemplateColumns = '1fr 1fr 1fr';
         const order = [3, 2, 1, 4, 5, 0];
         const names = { 0: '1 (Servis)', 1: '2', 2: '3', 3: '4', 4: '5', 5: '6' };
+        const stdSelects = {};
         order.forEach(posIdx => {
           const wrap = document.createElement('div');
           wrap.className = 'field';
           const lbl = document.createElement('label');
           lbl.textContent = `Poz. ${names[posIdx]}`;
           const sel = document.createElement('select');
+          stdSelects[posIdx] = sel;
+          const emptyOpt = document.createElement('option');
+          emptyOpt.value = '';
+          emptyOpt.textContent = '— Boş —';
+          if (lineup[posIdx] === null || lineup[posIdx] === undefined) emptyOpt.selected = true;
+          sel.appendChild(emptyOpt);
           roster.slice(0, mode === 'mini' ? 12 : 14).forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.id;
@@ -2357,7 +2362,20 @@
             if (lineup[posIdx] === p.id) opt.selected = true;
             sel.appendChild(opt);
           });
-          sel.onchange = () => { lineup[posIdx] = Number(sel.value); };
+          sel.onchange = () => {
+            if (sel.value === '') {
+              lineup[posIdx] = null;
+              return;
+            }
+            const val = Number(sel.value);
+            order.forEach(otherIdx => {
+              if (otherIdx !== posIdx && lineup[otherIdx] === val) {
+                lineup[otherIdx] = null;
+                if (stdSelects[otherIdx]) stdSelects[otherIdx].value = '';
+              }
+            });
+            lineup[posIdx] = val;
+          };
           wrap.appendChild(lbl);
           wrap.appendChild(sel);
           container.appendChild(wrap);
@@ -2379,12 +2397,19 @@
           { idx: 6, label: 'Bench 3' },
           { idx: 5, label: 'Bench 2' }
         ];
+        const miniSelects = {};
         miniSlots.forEach(slot => {
           const wrap = document.createElement('div');
           wrap.className = 'field';
           const lbl = document.createElement('label');
           lbl.textContent = slot.label;
           const sel = document.createElement('select');
+          miniSelects[slot.idx] = sel;
+          const emptyOpt = document.createElement('option');
+          emptyOpt.value = '';
+          emptyOpt.textContent = '— Boş —';
+          if (lineup[slot.idx] === null || lineup[slot.idx] === undefined) emptyOpt.selected = true;
+          sel.appendChild(emptyOpt);
           roster.slice(0, mode === 'mini' ? 12 : 14).forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.id;
@@ -2392,7 +2417,20 @@
             if (lineup[slot.idx] === p.id) opt.selected = true;
             sel.appendChild(opt);
           });
-          sel.onchange = () => { lineup[slot.idx] = Number(sel.value); };
+          sel.onchange = () => {
+            if (sel.value === '') {
+              lineup[slot.idx] = null;
+              return;
+            }
+            const val = Number(sel.value);
+            miniSlots.forEach(other => {
+              if (other.idx !== slot.idx && lineup[other.idx] === val) {
+                lineup[other.idx] = null;
+                if (miniSelects[other.idx]) miniSelects[other.idx].value = '';
+              }
+            });
+            lineup[slot.idx] = val;
+          };
           wrap.appendChild(lbl);
           wrap.appendChild(sel);
           container.appendChild(wrap);

@@ -971,9 +971,10 @@
         <div class="lineup-grid" id="lineupEditor"></div>
       </div>
 
-      <div style="display:flex; gap:8px; justify-content:space-between; margin-top:4px;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:space-between; margin-top:4px;">
         <button class="btn btn-secondary" id="openHistoryBtn" type="button">Geçmiş</button>
-        <button class="btn btn-danger" id="resetMatchBtn" type="button">Sıfırla</button>
+        <button class="btn" id="resetMatchBtn" type="button" style="background:#f59e0b; color:#111317;">Maçı Sıfırla</button>
+        <button class="btn btn-danger" id="resetTeamsBtn" type="button">Takımları Sıfırla</button>
         <button class="btn btn-primary" id="saveSettingsBtn" type="button">Kaydet</button>
       </div>
     </div>
@@ -2522,15 +2523,54 @@
     };
 
     document.getElementById('resetMatchBtn').onclick = () => {
-      if (!confirm('Tüm skorlar, setler ve süre sıfırlansın mı?')) return;
-      const keepMode = state.mode;
-      const keepRules = state.rules;
-      state = initialState();
-      state.mode = keepMode;
-      if (keepRules) state.rules = keepRules;
+      if (!confirm('Sadece skorlar, setler, molalar, süre ve maç kaydı sıfırlansın mı? Takım isimleri ve kadrolar korunacaktır.')) return;
+      state.teamA.score = 0;
+      state.teamB.score = 0;
+      state.teamA.sets = 0;
+      state.teamB.sets = 0;
+      state.teamA.timeouts = 0;
+      state.teamB.timeouts = 0;
+      state.teamA.pairs = {};
+      state.teamB.pairs = {};
+      state.teamA.subCount = {};
+      state.teamB.subCount = {};
+      state.teamA.miniRotCount = 0;
+      state.teamB.miniRotCount = 0;
+      if (state.teamA.startingLineup) state.teamA.lineup = [...state.teamA.startingLineup];
+      if (state.teamB.startingLineup) state.teamB.lineup = [...state.teamB.startingLineup];
+      state.serving = 'A';
+      state.serveStreak = 0;
+      state.firstServerOfSet = 'A';
+      state.setsHistory = [];
+      state.matchLog = [];
+      state.elapsedSec = 0;
+      selectedSwap = null;
       history = [];
       timeoutRemaining = 0;
       if (timerRunning) toggleTimer();
+      saveState();
+      render();
+      modal.classList.remove('open');
+    };
+
+    document.getElementById('resetTeamsBtn').onclick = () => {
+      if (!confirm('Takım isimleri, renkleri ve tüm kadro listesi varsayılana sıfırlansın mı?')) return;
+      const fresh = initialState();
+      state.teamA.name = fresh.teamA.name;
+      state.teamA.color = fresh.teamA.color;
+      state.teamA.roster = fresh.teamA.roster;
+      state.teamA.startingLineup = [...fresh.teamA.startingLineup];
+      state.teamA.lineup = [...fresh.teamA.lineup];
+      state.teamA.pairs = {};
+      state.teamA.subCount = {};
+      state.teamB.name = fresh.teamB.name;
+      state.teamB.color = fresh.teamB.color;
+      state.teamB.roster = fresh.teamB.roster;
+      state.teamB.startingLineup = [...fresh.teamB.startingLineup];
+      state.teamB.lineup = [...fresh.teamB.lineup];
+      state.teamB.pairs = {};
+      state.teamB.subCount = {};
+      selectedSwap = null;
       saveState();
       render();
       modal.classList.remove('open');

@@ -678,6 +678,74 @@
     body.tablet-mode .players-grid { gap: 28px 18px; padding: 14px 12px 18px; }
     body.tablet-mode .modal { max-width: 680px; }
     body.tablet-mode .roster-table { max-height: 420px; }
+
+    /* BROADCAST ARENA THEME OVERHAUL */
+    html, body {
+      background: radial-gradient(circle at 50% 0%, #172554 0%, #090d16 48%, #04060b 100%) !important;
+    }
+    .app {
+      background: transparent !important;
+    }
+    .timer-box {
+      background: linear-gradient(180deg, rgba(30,41,59,0.92), rgba(15,23,42,0.95)) !important;
+      border: 1px solid rgba(56,189,248,0.4) !important;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45), 0 0 14px rgba(56,189,248,0.12) !important;
+      border-radius: 999px !important;
+      letter-spacing: 0.08em;
+    }
+    .set-box {
+      border-radius: 12px !important;
+      border: 1.5px solid rgba(255,255,255,0.35) !important;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.35) !important;
+    }
+    .score-card {
+      border-radius: 24px !important;
+      border: 1.5px solid rgba(255,255,255,0.32) !important;
+      box-shadow: 0 16px 34px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -18px 30px rgba(0,0,0,0.18) !important;
+      background-image: linear-gradient(160deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.16) 100%) !important;
+    }
+    .score-value {
+      font-weight: 900 !important;
+      letter-spacing: -0.02em;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.28);
+    }
+    .toolbar {
+      background: rgba(15,23,42,0.78) !important;
+      border: 1px solid rgba(255,255,255,0.14) !important;
+      border-radius: 18px !important;
+      padding: 6px 10px !important;
+      margin: 2px 8px !important;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35) !important;
+      backdrop-filter: blur(12px);
+    }
+    .set-indicator {
+      background: linear-gradient(180deg, rgba(56,189,248,0.22), rgba(14,165,233,0.12)) !important;
+      border: 1px solid rgba(56,189,248,0.45) !important;
+      border-radius: 12px !important;
+      padding: 3px 12px !important;
+    }
+    .court-wrapper {
+      border: 2px solid rgba(255,255,255,0.75) !important;
+      border-radius: 20px !important;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55) !important;
+      overflow: hidden;
+    }
+    .court-half {
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 50%, rgba(0,0,0,0.14) 100%) !important;
+    }
+    .court-half.a {
+      border-right: 3px solid rgba(255,255,255,0.95) !important;
+      box-shadow: inset -6px 0 18px rgba(0,0,0,0.18);
+    }
+    .player-circle {
+      border: 2px solid rgba(255,255,255,0.55) !important;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.38), inset 0 2px 0 rgba(255,255,255,0.35) !important;
+    }
+    .side-set-pill {
+      background: rgba(15,23,42,0.88) !important;
+      border: 1px solid rgba(255,255,255,0.16) !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35) !important;
+    }
   </style>
 </head>
 <body>
@@ -1122,7 +1190,7 @@
       mode: 'standard',
       teamA: {
         name: '1. Takım',
-        color: '#1e3a8a',
+        color: '#059669',
         score: 0,
         sets: 0,
         timeouts: 0,
@@ -1135,7 +1203,7 @@
       },
       teamB: {
         name: '2. Takım',
-        color: '#ea580c',
+        color: '#e11d48',
         score: 0,
         sets: 0,
         timeouts: 0,
@@ -2239,8 +2307,8 @@
       canvas.height = height;
       const ctx = canvas.getContext('2d');
 
-      const aBg = state.teamA.color || '#1e3a8a';
-      const bBg = state.teamB.color || '#ea580c';
+      const aBg = state.teamA.color || '#059669';
+      const bBg = state.teamB.color || '#e11d48';
       const aFg = isLightColor(aBg) ? '#111827' : '#ffffff';
       const bFg = isLightColor(bBg) ? '#111827' : '#ffffff';
 
@@ -2895,16 +2963,16 @@
       if (targetKey === 'A') {
         editRosterA = clonedRoster;
         document.getElementById('inputNameA').value = tpl.name || '1. Takım';
-        document.getElementById('inputColorA').value = tpl.color || '#1e3a8a';
+        document.getElementById('inputColorA').value = tpl.color || '#059669';
         state.teamA.name = tpl.name || '1. Takım';
-        state.teamA.color = tpl.color || '#1e3a8a';
+        state.teamA.color = tpl.color || '#059669';
         state.teamA.roster = JSON.parse(JSON.stringify(clonedRoster));
       } else {
         editRosterB = clonedRoster;
         document.getElementById('inputNameB').value = tpl.name || '2. Takım';
-        document.getElementById('inputColorB').value = tpl.color || '#ea580c';
+        document.getElementById('inputColorB').value = tpl.color || '#e11d48';
         state.teamB.name = tpl.name || '2. Takım';
-        state.teamB.color = tpl.color || '#ea580c';
+        state.teamB.color = tpl.color || '#e11d48';
         state.teamB.roster = JSON.parse(JSON.stringify(clonedRoster));
       }
       activeRosterTeam = targetKey;

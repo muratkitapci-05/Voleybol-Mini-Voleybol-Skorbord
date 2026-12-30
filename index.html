@@ -556,7 +556,7 @@
     }
     .roster-row {
       display: grid;
-      grid-template-columns: 20px 58px minmax(0, 1fr) minmax(0, 1fr) 96px;
+      grid-template-columns: 24px 52px minmax(0, 1fr) minmax(0, 1fr) 88px 24px;
       gap: 4px;
       align-items: center;
       width: 100%;
@@ -2467,7 +2467,7 @@
       head.style.fontSize = '0.68rem';
       head.style.color = 'var(--muted)';
       head.style.fontWeight = '700';
-      head.innerHTML = '<span>#</span><span>Forma No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span>';
+      head.innerHTML = '<span>#</span><span>Forma No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span><span></span>';
       container.appendChild(head);
 
       const positions = ['', 'Pasör', 'Pasör Çaprazı', 'Smaçör', 'Orta Oyuncu', 'Libero'];
@@ -2505,11 +2505,31 @@
           renderRosterEditor();
         });
 
-        // Mobile touch drag support via index handle
+        // Mobile touch drag support via index handle (touch-action: none prevents scroll hijack)
         const handle = row.querySelector('.roster-idx');
-        handle.addEventListener('touchstart', () => { dragSrcIdx = idx; row.style.opacity = '0.55'; }, { passive: true });
+        handle.style.touchAction = 'none';
+        handle.style.padding = '6px 2px';
+        handle.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          dragSrcIdx = idx;
+          row.style.opacity = '0.5';
+          row.style.outline = '1px dashed var(--accent)';
+        }, { passive: false });
+        handle.addEventListener('touchmove', (e) => {
+          if (dragSrcIdx === null) return;
+          e.preventDefault();
+          const t = e.touches[0];
+          container.querySelectorAll('.roster-row[data-idx]').forEach(r => r.style.borderTop = '');
+          const el = document.elementFromPoint(t.clientX, t.clientY);
+          const targetRow = el ? el.closest('.roster-row[data-idx]') : null;
+          if (targetRow && Number(targetRow.dataset.idx) !== dragSrcIdx) {
+            targetRow.style.borderTop = '2px solid var(--accent)';
+          }
+        }, { passive: false });
         handle.addEventListener('touchend', (e) => {
           row.style.opacity = '1';
+          row.style.outline = '';
+          container.querySelectorAll('.roster-row[data-idx]').forEach(r => r.style.borderTop = '');
           if (dragSrcIdx === null) return;
           const t = e.changedTouches[0];
           const el = document.elementFromPoint(t.clientX, t.clientY);
@@ -2556,7 +2576,18 @@
         row.appendChild(numInput);
         row.appendChild(nameInput);
         row.appendChild(surnameInput);
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Oyuncuyu sil';
+        delBtn.style.cssText = 'background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; width:24px; height:28px; padding:0; font-size:0.75rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center;';
+        delBtn.onclick = () => {
+          list.splice(idx, 1);
+          renderRosterEditor();
+        };
+
         row.appendChild(posSelect);
+        row.appendChild(delBtn);
         container.appendChild(row);
       });
 
@@ -3063,7 +3094,7 @@
       head.style.fontSize = '0.68rem';
       head.style.color = 'var(--muted)';
       head.style.fontWeight = '700';
-      head.innerHTML = '<span>#</span><span>Forma No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span>';
+      head.innerHTML = '<span>#</span><span>Forma No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span><span></span>';
       container.appendChild(head);
 
       const positions = ['', 'Pasör', 'Pasör Çaprazı', 'Smaçör', 'Orta Oyuncu', 'Libero'];

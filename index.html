@@ -891,13 +891,14 @@
       box-shadow: 0 18px 36px rgba(0,0,0,0.62), inset 0 2px 0 rgba(255,255,255,0.32), inset 0 -16px 28px rgba(0,0,0,0.24) !important;
     }
     .court {
-      transform: perspective(900px) rotateX(13deg);
-      transform-origin: center bottom;
-      box-shadow: 0 10px 0 rgba(15,23,42,0.88), 0 24px 42px rgba(0,0,0,0.72) !important;
-      margin-bottom: 10px;
+      transform: perspective(620px) rotateX(24deg) rotateZ(-5deg) scale(0.94);
+      transform-origin: center center;
+      transform-style: preserve-3d;
+      box-shadow: -8px 14px 0 rgba(15,23,42,0.92), -14px 28px 46px rgba(0,0,0,0.78) !important;
+      margin: 8px 0 18px;
     }
     .court .player {
-      transform: rotateX(-8deg);
+      transform: rotateX(-16deg) rotateZ(4deg);
     }
     body.tablet-mode .court {
       transform: perspective(1200px) rotateX(10deg);
@@ -1568,7 +1569,7 @@
         }
         const numLabel = p.num || String(p.id + 1);
         const stripeColor = isLiberoPlayer(p) ? jerseyText : (team.color || '#1e293b');
-        circle.innerHTML = `<svg class="jersey-svg" viewBox="0 0 64 60" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 L24 3 C28 9 36 9 40 3 L46 6 L61 17 L53 29 L46 24 L46 56 L18 56 L18 24 L11 29 L3 17 Z" fill="${jerseyFill}" stroke="${jerseyStroke}" stroke-width="2" stroke-linejoin="round"/><path d="M24 3 C28 10 36 10 40 3" fill="none" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/><rect x="19" y="25" width="3.5" height="30" rx="1" fill="${stripeColor}" opacity="0.9"/><rect x="41.5" y="25" width="3.5" height="30" rx="1" fill="${stripeColor}" opacity="0.9"/><path d="M11 29 L3 17" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/><path d="M53 29 L61 17" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/></svg><span class="jersey-num" style="color:${jerseyText};">${numLabel}</span>`;
+        circle.innerHTML = `<svg class="jersey-svg" viewBox="0 0 64 60" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 L24 3 C28 9 36 9 40 3 L46 6 L61 17 L53 29 L46 24 L46 56 L18 56 L18 24 L11 29 L3 17 Z" fill="${jerseyFill}" stroke="${jerseyStroke}" stroke-width="2" stroke-linejoin="round"/><path d="M24 3 C28 10 36 10 40 3" fill="none" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/><rect x="18" y="24" width="2.2" height="31" rx="1" fill="${stripeColor}" opacity="0.88"/><rect x="43.8" y="24" width="2.2" height="31" rx="1" fill="${stripeColor}" opacity="0.88"/><path d="M11 29 L3 17" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/><path d="M53 29 L61 17" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/></svg><span class="jersey-num" style="color:${jerseyText};">${numLabel}</span>`;
 
         if (state.serving === teamKey && idx === serveIndex) {
           const badge = document.createElement('span');

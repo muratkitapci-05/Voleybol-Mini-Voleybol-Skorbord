@@ -555,13 +555,33 @@
     }
     .roster-row {
       display: grid;
-      grid-template-columns: 22px 46px 1fr 1fr 96px;
+      grid-template-columns: 20px 38px minmax(0, 1fr) minmax(0, 1fr) 92px;
       gap: 4px;
       align-items: center;
+      width: 100%;
+    }
+    .roster-row > * {
+      min-width: 0;
     }
     .roster-row input, .roster-row select {
-      padding: 6px 5px !important;
-      font-size: 0.76rem !important;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 6px 4px !important;
+      font-size: 0.74rem !important;
+    }
+    .roster-head span {
+      display: block;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .roster-head span:nth-child(3),
+    .roster-head span:nth-child(4),
+    .roster-head span:nth-child(5) {
+      text-align: left;
+      padding-left: 4px;
     }
     .roster-idx {
       font-size: 0.75rem;
@@ -2277,7 +2297,7 @@
       container.innerHTML = '';
 
       const head = document.createElement('div');
-      head.className = 'roster-row';
+      head.className = 'roster-row roster-head';
       head.style.fontSize = '0.68rem';
       head.style.color = 'var(--muted)';
       head.style.fontWeight = '700';

@@ -1367,7 +1367,16 @@
       const team = state[teamKey === 'A' ? 'teamA' : 'teamB'];
       const lib = getPlayer(team, liberoId);
       const onCourtSet = new Set(team.lineup.slice(0, 6));
-      const candidates = team.roster.slice(0, 14).filter(p => !onCourtSet.has(p.id) && !isLiberoPlayer(p));
+      const pairedByOtherLibero = new Set();
+      if (team.pairs) {
+        Object.keys(team.pairs).forEach(k => {
+          const kid = Number(k);
+          const vid = team.pairs[k];
+          if (kid !== liberoId && isLiberoPlayer(getPlayer(team, kid))) pairedByOtherLibero.add(vid);
+          if (vid !== liberoId && isLiberoPlayer(getPlayer(team, vid))) pairedByOtherLibero.add(kid);
+        });
+      }
+      const candidates = team.roster.slice(0, 14).filter(p => !onCourtSet.has(p.id) && !isLiberoPlayer(p) && !pairedByOtherLibero.has(p.id));
       const modalEl = document.getElementById('liberoPartnerModal');
       document.getElementById('liberoPartnerText').textContent =
         `${team.name} — Libero #${lib.num}${lib.name ? ' ' + lib.name : ''} için bu setin eş oyuncusunu seçin (zorunlu):`;
@@ -1499,6 +1508,27 @@
           btn.appendChild(action);
 
           btn.onclick = () => {
+            const onCourtCount = state.mode === 'mini' ? 4 : 6;
+            if (state.mode === 'standard' && isLiberoPlayer(cand) && courtIdx < onCourtCount) {
+              const onCourtIds = team.lineup.slice(0, onCourtCount);
+              const otherLiberoOnCourt = onCourtIds.some(pid => pid !== currentPid && isLiberoPlayer(getPlayer(team, pid)));
+              if (otherLiberoOnCourt) {
+                alert('İki libero aynı anda sahada olamaz.');
+                return;
+              }
+              if (team.pairs) {
+                const existingPartnerOfCurrent = team.pairs[currentPid];
+                if (existingPartnerOfCurrent !== undefined && existingPartnerOfCurrent !== cand.id && isLiberoPlayer(getPlayer(team, existingPartnerOfCurrent))) {
+                  alert('İki liberonun eş oyuncusu aynı olamaz. Her liberonun kendine özel bir eş oyuncusu olmalıdır.');
+                  return;
+                }
+                const existingPairOfCand = team.pairs[cand.id];
+                if (existingPairOfCand !== undefined && existingPairOfCand !== currentPid && !isLiberoPlayer(getPlayer(team, existingPairOfCand))) {
+                  alert('Bu liberonun zaten farklı bir eş oyuncusu var. Her liberonun kendine özel bir eş oyuncusu olmalıdır.');
+                  return;
+                }
+              }
+            }
             pushHistory();
             if (!team.pairs) team.pairs = {};
             const benchIdx = team.lineup.indexOf(cand.id);
@@ -1929,17 +1959,7 @@
               time: formatTime(state.elapsedSeconds)
             });
           }
-          // Libero'nun eş oyuncusu 2'den 1'e (servis bölgesi, index 0) döndüğünde sor: Libero girsin mi?
-          const pos1Pid = team.lineup[0];
-          const pos1Player = getPlayer(team, pos1Pid);
-          if (!isLiberoPlayer(pos1Player) && team.pairs && team.pairs[pos1Pid] !== undefined) {
-            const pId = team.pairs[pos1Pid];
-            const pObj = getPlayer(team, pId);
-            if (isLiberoPlayer(pObj)) {
-              const tk = (team === state.teamA) ? 'A' : 'B';
-              setTimeout(() => openLiberoEnterPrompt(tk, pos1Pid, pId), 260);
-            }
-          }
+
         }
       }
     }

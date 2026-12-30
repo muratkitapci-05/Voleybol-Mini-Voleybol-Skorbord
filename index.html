@@ -1920,6 +1920,10 @@
           btn.onclick = () => {
             const onCourtCount = state.mode === 'mini' ? 4 : 6;
             if (state.mode === 'standard' && isLiberoPlayer(cand) && courtIdx < onCourtCount) {
+              if (courtIdx === 1 || courtIdx === 2 || courtIdx === 3) {
+                showAppAlert('Libero savunma oyuncusudur, ön hatta oynayamaz.');
+                return;
+              }
               if (state.serving === teamKey && courtIdx === 0) {
                 showAppAlert('Libero servis kullanamaz.');
                 return;

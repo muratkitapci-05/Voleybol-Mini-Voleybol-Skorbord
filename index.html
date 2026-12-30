@@ -180,8 +180,9 @@
       position: relative;
       cursor: pointer;
       user-select: none;
-      border: 3px solid rgba(255,255,255,0.68);
-      box-shadow: 0 4px 16px rgba(0,0,0,0.38);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      border-radius: 20px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.22);
       transition: transform 0.08s ease;
     }
     .score-card:active { transform: scale(0.97); }
@@ -1121,7 +1122,7 @@
       mode: 'standard',
       teamA: {
         name: '1. Takım',
-        color: '#a21caf',
+        color: '#1e3a8a',
         score: 0,
         sets: 0,
         timeouts: 0,
@@ -1134,7 +1135,7 @@
       },
       teamB: {
         name: '2. Takım',
-        color: '#d9f0ff',
+        color: '#ea580c',
         score: 0,
         sets: 0,
         timeouts: 0,
@@ -2238,8 +2239,8 @@
       canvas.height = height;
       const ctx = canvas.getContext('2d');
 
-      const aBg = state.teamA.color || '#a21caf';
-      const bBg = state.teamB.color || '#d9f0ff';
+      const aBg = state.teamA.color || '#1e3a8a';
+      const bBg = state.teamB.color || '#ea580c';
       const aFg = isLightColor(aBg) ? '#111827' : '#ffffff';
       const bFg = isLightColor(bBg) ? '#111827' : '#ffffff';
 
@@ -2894,16 +2895,16 @@
       if (targetKey === 'A') {
         editRosterA = clonedRoster;
         document.getElementById('inputNameA').value = tpl.name || '1. Takım';
-        document.getElementById('inputColorA').value = tpl.color || '#a21caf';
+        document.getElementById('inputColorA').value = tpl.color || '#1e3a8a';
         state.teamA.name = tpl.name || '1. Takım';
-        state.teamA.color = tpl.color || '#a21caf';
+        state.teamA.color = tpl.color || '#1e3a8a';
         state.teamA.roster = JSON.parse(JSON.stringify(clonedRoster));
       } else {
         editRosterB = clonedRoster;
         document.getElementById('inputNameB').value = tpl.name || '2. Takım';
-        document.getElementById('inputColorB').value = tpl.color || '#d9f0ff';
+        document.getElementById('inputColorB').value = tpl.color || '#ea580c';
         state.teamB.name = tpl.name || '2. Takım';
-        state.teamB.color = tpl.color || '#d9f0ff';
+        state.teamB.color = tpl.color || '#ea580c';
         state.teamB.roster = JSON.parse(JSON.stringify(clonedRoster));
       }
       activeRosterTeam = targetKey;

@@ -2473,18 +2473,57 @@
       const positions = ['', 'Pasör', 'Pasör Çaprazı', 'Smaçör', 'Orta Oyuncu', 'Libero'];
 
       const activeMode = document.getElementById('modeSelect').value;
-      const maxPlayers = activeMode === 'mini' ? 12 : 14;
-      while (list.length < maxPlayers) {
-        const nid = list.length;
-        list.push({ id: nid, num: String(nid + 1), name: '', surname: '', position: '' });
+      const minPlayers = activeMode === 'mini' ? 12 : 14;
+      while (list.length < minPlayers) {
+        const nid = list.reduce((m, x) => Math.max(m, x.id), -1) + 1;
+        list.push({ id: nid, num: String(list.length + 1), name: '', surname: '', position: '' });
       }
-      list.slice(0, maxPlayers).forEach((p, idx) => {
+      let dragSrcIdx = null;
+      list.forEach((p, idx) => {
         if (p.surname === undefined) p.surname = '';
         if (p.position === undefined) p.position = '';
 
         const row = document.createElement('div');
         row.className = 'roster-row';
-        row.innerHTML = `<span class="roster-idx">${idx + 1}</span>`;
+        row.draggable = true;
+        row.dataset.idx = String(idx);
+        row.innerHTML = `<span class="roster-idx" style="cursor:grab; user-select:none;" title="Sürükleyip sırala">⋮${idx + 1}</span>`;
+
+        row.addEventListener('dragstart', (e) => {
+          dragSrcIdx = idx;
+          row.style.opacity = '0.5';
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        row.addEventListener('dragend', () => { row.style.opacity = '1'; });
+        row.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          if (dragSrcIdx === null || dragSrcIdx === idx) return;
+          const [moved] = list.splice(dragSrcIdx, 1);
+          list.splice(idx, 0, moved);
+          dragSrcIdx = null;
+          renderRosterEditor();
+        });
+
+        // Mobile touch drag support via index handle
+        const handle = row.querySelector('.roster-idx');
+        handle.addEventListener('touchstart', () => { dragSrcIdx = idx; row.style.opacity = '0.55'; }, { passive: true });
+        handle.addEventListener('touchend', (e) => {
+          row.style.opacity = '1';
+          if (dragSrcIdx === null) return;
+          const t = e.changedTouches[0];
+          const el = document.elementFromPoint(t.clientX, t.clientY);
+          const targetRow = el ? el.closest('.roster-row[data-idx]') : null;
+          if (targetRow) {
+            const targetIdx = Number(targetRow.dataset.idx);
+            if (!isNaN(targetIdx) && targetIdx !== dragSrcIdx) {
+              const [moved] = list.splice(dragSrcIdx, 1);
+              list.splice(targetIdx, 0, moved);
+              renderRosterEditor();
+            }
+          }
+          dragSrcIdx = null;
+        });
 
         const numInput = document.createElement('input');
         numInput.type = 'text';
@@ -2520,6 +2559,18 @@
         row.appendChild(posSelect);
         container.appendChild(row);
       });
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn btn-secondary';
+      addBtn.style.cssText = 'width:100%; margin-top:8px; padding:8px; font-size:0.82rem; font-weight:700;';
+      addBtn.textContent = '+ Oyuncu Ekle';
+      addBtn.onclick = () => {
+        const nextId = list.reduce((m, x) => Math.max(m, x.id), -1) + 1;
+        list.push({ id: nextId, num: String(list.length + 1), name: '', surname: '', position: '' });
+        renderRosterEditor();
+      };
+      container.appendChild(addBtn);
     }
 
     function setModeUI(mode) {

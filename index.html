@@ -746,6 +746,112 @@
       border: 1px solid rgba(255,255,255,0.16) !important;
       box-shadow: 0 2px 8px rgba(0,0,0,0.35) !important;
     }
+
+    /* VOLLEYBALL NET & JERSEY SILHOUETTES */
+    .court-wrapper {
+      position: relative !important;
+      overflow: visible !important;
+    }
+    .court-half.a {
+      border-right: 10px solid transparent !important;
+      border-top-left-radius: 18px;
+      border-bottom-left-radius: 18px;
+    }
+    .court-half.b {
+      border-top-right-radius: 18px;
+      border-bottom-right-radius: 18px;
+    }
+    .court-net {
+      position: absolute;
+      left: 50%;
+      top: -10px;
+      bottom: -10px;
+      width: 14px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 6;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.85) 0 1px, transparent 1px 7px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.85) 0 1px, transparent 1px 5px),
+        rgba(15,23,42,0.55);
+      border-left: 2px solid #f8fafc;
+      border-right: 2px solid #f8fafc;
+      box-shadow: 0 0 12px rgba(255,255,255,0.35), 0 0 6px rgba(0,0,0,0.6);
+    }
+    .court-net::before,
+    .court-net::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #f8fafc, #94a3b8);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    .court-net::before { top: -5px; }
+    .court-net::after { bottom: -5px; }
+
+    .player-circle.is-jersey {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      width: 64px;
+      height: 60px;
+      border-radius: 0 !important;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .player-circle.is-jersey svg.jersey-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 5px 8px rgba(0,0,0,0.42));
+      pointer-events: none;
+    }
+    .player-circle.is-jersey .jersey-num {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-digital);
+      font-weight: 900;
+      font-size: 1.38rem;
+      margin-top: 4px;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .player.bench .player-circle.is-jersey {
+      width: 44px;
+      height: 42px;
+    }
+    .player.bench .player-circle.is-jersey .jersey-num {
+      font-size: 0.92rem;
+      margin-top: 3px;
+    }
+    .court-half.mini-layout .player-circle.is-jersey {
+      width: 52px;
+      height: 48px;
+    }
+    .court-half.mini-layout .player-circle.is-jersey .jersey-num {
+      font-size: 1.15rem;
+    }
+    .court-half.mini-layout .player.bench .player-circle.is-jersey {
+      width: 36px;
+      height: 34px;
+    }
+    .court-half.mini-layout .player.bench .player-circle.is-jersey .jersey-num {
+      font-size: 0.8rem;
+    }
+    body.tablet-mode .player-circle.is-jersey {
+      width: 82px;
+      height: 76px;
+    }
+    body.tablet-mode .player-circle.is-jersey .jersey-num {
+      font-size: 1.85rem;
+    }
   </style>
 </head>
 <body>
@@ -1395,14 +1501,22 @@
           div.classList.add('selected');
         }
         const circle = document.createElement('div');
-        circle.className = 'player-circle';
+        circle.className = 'player-circle is-jersey';
+        let jerseyFill = '#f8fafc';
+        let jerseyText = team.color || '#1e293b';
+        let jerseyStroke = 'rgba(255,255,255,0.65)';
         if (isLiberoPlayer(p)) {
           circle.classList.add('is-libero');
           const libStyle = pickLiberoStyle(team.color);
-          circle.style.background = libStyle.bg;
-          circle.style.color = libStyle.fg;
+          jerseyFill = libStyle.bg;
+          jerseyText = libStyle.fg;
+          jerseyStroke = '#ffffff';
+        } else {
+          // Ensure high contrast number on white jersey
+          jerseyText = '#111827';
         }
-        circle.textContent = p.num || String(p.id + 1);
+        const numLabel = p.num || String(p.id + 1);
+        circle.innerHTML = `<svg class="jersey-svg" viewBox="0 0 64 60" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 L24 3 C28 9 36 9 40 3 L46 6 L61 17 L53 29 L46 24 L46 56 L18 56 L18 24 L11 29 L3 17 Z" fill="${jerseyFill}" stroke="${jerseyStroke}" stroke-width="2" stroke-linejoin="round"/></svg><span class="jersey-num" style="color:${jerseyText};">${numLabel}</span>`;
 
         if (state.serving === teamKey && idx === serveIndex) {
           const badge = document.createElement('span');

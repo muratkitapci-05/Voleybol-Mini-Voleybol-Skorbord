@@ -556,7 +556,7 @@
     }
     .roster-row {
       display: grid;
-      grid-template-columns: 24px 52px minmax(0, 1fr) minmax(0, 1fr) 88px 24px;
+      grid-template-columns: 24px 40px minmax(0, 1fr) minmax(0, 1fr) 90px 24px;
       gap: 4px;
       align-items: center;
       width: 100%;
@@ -2784,7 +2784,7 @@
         const numInput = document.createElement('input');
         numInput.type = 'text';
         numInput.value = p.num;
-        numInput.placeholder = 'No';
+        numInput.placeholder = 'No'; numInput.maxLength = 3; numInput.style.textAlign = 'center';
         numInput.oninput = () => { p.num = numInput.value.trim(); };
 
         const nameInput = document.createElement('input');
@@ -3349,7 +3349,7 @@
         row.className = 'roster-row';
         row.innerHTML = `<span class="roster-idx">${idx + 1}</span>`;
         const numInput = document.createElement('input');
-        numInput.type = 'text'; numInput.value = p.num || ''; numInput.placeholder = 'No';
+        numInput.type = 'text'; numInput.value = p.num || ''; numInput.placeholder = 'No'; numInput.maxLength = 3; numInput.style.textAlign = 'center';
         numInput.oninput = () => { p.num = numInput.value.trim(); };
         const nameInput = document.createElement('input');
         nameInput.type = 'text'; nameInput.value = p.name || ''; nameInput.placeholder = 'İsim';

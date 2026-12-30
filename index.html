@@ -852,6 +852,26 @@
     body.tablet-mode .player-circle.is-jersey .jersey-num {
       font-size: 1.85rem;
     }
+    .court-half.a, .court-half.b {
+      position: relative;
+    }
+    .court-half.a:not(.mini-layout)::after,
+    .court-half.b:not(.mini-layout)::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 2px dashed rgba(255,255,255,0.52);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .court-half.a:not(.mini-layout)::after {
+      left: 50%;
+    }
+    .court-half.b:not(.mini-layout)::after {
+      right: 50%;
+    }
   </style>
 </head>
 <body>
@@ -1517,7 +1537,8 @@
           jerseyText = '#111827';
         }
         const numLabel = p.num || String(p.id + 1);
-        circle.innerHTML = `<svg class="jersey-svg" viewBox="0 0 64 60" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 L24 3 C28 9 36 9 40 3 L46 6 L61 17 L53 29 L46 24 L46 56 L18 56 L18 24 L11 29 L3 17 Z" fill="${jerseyFill}" stroke="${jerseyStroke}" stroke-width="2" stroke-linejoin="round"/></svg><span class="jersey-num" style="color:${jerseyText};">${numLabel}</span>`;
+        const stripeColor = isLiberoPlayer(p) ? jerseyText : (team.color || '#1e293b');
+        circle.innerHTML = `<svg class="jersey-svg" viewBox="0 0 64 60" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 L24 3 C28 9 36 9 40 3 L46 6 L61 17 L53 29 L46 24 L46 56 L18 56 L18 24 L11 29 L3 17 Z" fill="${jerseyFill}" stroke="${jerseyStroke}" stroke-width="2" stroke-linejoin="round"/><path d="M24 3 C28 10 36 10 40 3" fill="none" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/><rect x="19" y="25" width="3.5" height="30" rx="1" fill="${stripeColor}" opacity="0.9"/><rect x="41.5" y="25" width="3.5" height="30" rx="1" fill="${stripeColor}" opacity="0.9"/><path d="M11 29 L3 17" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/><path d="M53 29 L61 17" stroke="${stripeColor}" stroke-width="3" stroke-linecap="round"/></svg><span class="jersey-num" style="color:${jerseyText};">${numLabel}</span>`;
 
         if (state.serving === teamKey && idx === serveIndex) {
           const badge = document.createElement('span');

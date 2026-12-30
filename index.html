@@ -555,7 +555,7 @@
     }
     .roster-row {
       display: grid;
-      grid-template-columns: 20px 38px minmax(0, 1fr) minmax(0, 1fr) 92px;
+      grid-template-columns: 20px 58px minmax(0, 1fr) minmax(0, 1fr) 96px;
       gap: 4px;
       align-items: center;
       width: 100%;
@@ -657,6 +657,26 @@
     .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-danger { background: var(--danger); color: #fff; }
     .hint { font-size: 0.74rem; color: var(--muted); line-height: 1.35; }
+
+    /* TABLET MODE */
+    body.tablet-mode .app {
+      max-width: 1180px;
+      padding: 12px 16px 14px;
+      gap: 12px;
+    }
+    body.tablet-mode .score-value { font-size: 8.2rem; }
+    body.tablet-mode .score-card { min-height: 185px; }
+    body.tablet-mode .set-box { font-size: 2.6rem; min-width: 66px; padding: 8px 14px; }
+    body.tablet-mode .timer-box { font-size: 1.9rem; padding: 8px 22px; }
+    body.tablet-mode .team-name { font-size: 1.55rem; }
+    body.tablet-mode .player-circle { width: 76px; height: 76px; font-size: 1.9rem; }
+    body.tablet-mode .player.bench .player-circle { width: 52px; height: 52px; font-size: 1.25rem; }
+    body.tablet-mode .court-half.mini-layout .player-circle { width: 66px; height: 66px; font-size: 1.65rem; }
+    body.tablet-mode .court-half.mini-layout .player.bench .player-circle { width: 46px; height: 46px; font-size: 1.15rem; }
+    body.tablet-mode .player-name { font-size: 0.92rem; max-width: 100px; }
+    body.tablet-mode .players-grid { gap: 28px 18px; padding: 14px 12px 18px; }
+    body.tablet-mode .modal { max-width: 680px; }
+    body.tablet-mode .roster-table { max-height: 420px; }
   </style>
 </head>
 <body>
@@ -940,6 +960,10 @@
             <label for="ruleWinSets">Kazanılmış Kaç Sette Bitsin</label>
             <input type="number" id="ruleWinSets" min="1" max="5" value="3" />
           </div>
+        </div>
+        <div class="field" style="flex-direction:row; align-items:center; justify-content:space-between; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin:2px 0;">
+          <label for="tabletModeToggle" style="margin:0; font-weight:700; color:var(--text);">Tablet Modu (Geniş Ekran)</label>
+          <input type="checkbox" id="tabletModeToggle" style="width:20px; height:20px; accent-color:#f5c518; cursor:pointer;" />
         </div>
 
         <div class="grid-2">
@@ -1334,7 +1358,23 @@
       } else {
         selectedSwap = { team: teamKey, index: idx };
       }
-      render();
+  
+    const TABLET_MODE_KEY = 'voleybol_tablet_mode_v1';
+    function applyTabletMode(enabled) {
+      document.body.classList.toggle('tablet-mode', !!enabled);
+      const chk = document.getElementById('tabletModeToggle');
+      if (chk) chk.checked = !!enabled;
+    }
+    applyTabletMode(localStorage.getItem(TABLET_MODE_KEY) === '1');
+    const tabletToggleEl = document.getElementById('tabletModeToggle');
+    if (tabletToggleEl) {
+      tabletToggleEl.onchange = () => {
+        localStorage.setItem(TABLET_MODE_KEY, tabletToggleEl.checked ? '1' : '0');
+        applyTabletMode(tabletToggleEl.checked);
+      };
+    }
+
+    render();
     }
 
     // SUBSTITUTION MODAL (LONG PRESS)
@@ -2301,7 +2341,7 @@
       head.style.fontSize = '0.68rem';
       head.style.color = 'var(--muted)';
       head.style.fontWeight = '700';
-      head.innerHTML = '<span>#</span><span>No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span>';
+      head.innerHTML = '<span>#</span><span>Forma No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span>';
       container.appendChild(head);
 
       const positions = ['', 'Pasör', 'Pasör Çaprazı', 'Smaçör', 'Orta Oyuncu', 'Libero'];

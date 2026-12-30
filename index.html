@@ -2807,7 +2807,17 @@
           if (p.position === pos) opt.selected = true;
           posSelect.appendChild(opt);
         });
-        posSelect.onchange = () => { p.position = posSelect.value; };
+        posSelect.onchange = () => {
+          if (posSelect.value === 'Libero' && p.position !== 'Libero') {
+            const libCount = list.filter(x => x !== p && x.position === 'Libero').length;
+            if (libCount >= 2) {
+              posSelect.value = p.position || '';
+              showAppAlert('Listede en fazla iki libero olabilir.');
+              return;
+            }
+          }
+          p.position = posSelect.value;
+        };
 
         row.appendChild(numInput);
         row.appendChild(nameInput);
@@ -3354,7 +3364,17 @@
           if ((p.position || '') === pos) opt.selected = true;
           posSelect.appendChild(opt);
         });
-        posSelect.onchange = () => { p.position = posSelect.value; };
+        posSelect.onchange = () => {
+          if (posSelect.value === 'Libero' && p.position !== 'Libero') {
+            const libCount = editingTemplateRoster.filter(x => x !== p && x.position === 'Libero').length;
+            if (libCount >= 2) {
+              posSelect.value = p.position || '';
+              showAppAlert('Listede en fazla iki libero olabilir.');
+              return;
+            }
+          }
+          p.position = posSelect.value;
+        };
         row.appendChild(numInput);
         row.appendChild(nameInput);
         row.appendChild(surnameInput);

@@ -1366,7 +1366,25 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="appAlertModal" style="z-index:2000;">
+    <div class="modal" style="max-width:340px; background:#090b10; border:1px solid rgba(248,113,113,0.45); box-shadow:0 20px 50px rgba(0,0,0,0.85); text-align:center; padding:20px 18px;">
+      <div id="appAlertMessage" style="color:#f87171; font-size:1rem; font-weight:700; line-height:1.45; margin-bottom:16px;"></div>
+      <button class="btn btn-primary" id="appAlertOkBtn" type="button" style="min-width:110px; margin:0 auto;">Tamam</button>
+    </div>
+  </div>
+
   <script>
+    function showAppAlert(msg) {
+      const m = document.getElementById('appAlertModal');
+      const txt = document.getElementById('appAlertMessage');
+      if (!m || !txt) return;
+      txt.textContent = msg;
+      m.classList.add('open');
+    }
+    const appAlertOkBtn = document.getElementById('appAlertOkBtn');
+    if (appAlertOkBtn) {
+      appAlertOkBtn.onclick = () => document.getElementById('appAlertModal').classList.remove('open');
+    }
     const ACTIVE_MODE_KEY = 'voleybol_active_mode_v1';
     function getStorageKeyForMode(mode) {
       return mode === 'mini' ? 'voleybol_skorbord_mini_v1' : 'voleybol_skorbord_std_v1';
@@ -1903,24 +1921,24 @@
             const onCourtCount = state.mode === 'mini' ? 4 : 6;
             if (state.mode === 'standard' && isLiberoPlayer(cand) && courtIdx < onCourtCount) {
               if (state.serving === teamKey && courtIdx === 0) {
-                alert('Libero servis kullanamaz.');
+                showAppAlert('Libero servis kullanamaz.');
                 return;
               }
               const onCourtIds = team.lineup.slice(0, onCourtCount);
               const otherLiberoOnCourt = onCourtIds.some(pid => pid !== currentPid && isLiberoPlayer(getPlayer(team, pid)));
               if (otherLiberoOnCourt) {
-                alert('İki libero aynı anda sahada olamaz.');
+                showAppAlert('İki libero aynı anda sahada olamaz.');
                 return;
               }
               if (team.pairs) {
                 const existingPartnerOfCurrent = team.pairs[currentPid];
                 if (existingPartnerOfCurrent !== undefined && existingPartnerOfCurrent !== cand.id && isLiberoPlayer(getPlayer(team, existingPartnerOfCurrent))) {
-                  alert('İki liberonun eş oyuncusu aynı olamaz. Her liberonun kendine özel bir eş oyuncusu olmalıdır.');
+                  showAppAlert('İki liberonun eş oyuncusu aynı olamaz. Her liberonun kendine özel bir eş oyuncusu olmalıdır.');
                   return;
                 }
                 const existingPairOfCand = team.pairs[cand.id];
                 if (existingPairOfCand !== undefined && existingPairOfCand !== currentPid && !isLiberoPlayer(getPlayer(team, existingPairOfCand))) {
-                  alert('Bu liberonun zaten farklı bir eş oyuncusu var. Her liberonun kendine özel bir eş oyuncusu olmalıdır.');
+                  showAppAlert('Bu liberonun zaten farklı bir eş oyuncusu var. Her liberonun kendine özel bir eş oyuncusu olmalıdır.');
                   return;
                 }
               }
@@ -3420,12 +3438,12 @@
       const list = loadSavedTeams();
       list.push({ id: 'tpl_' + Date.now(), name: name.trim(), color, roster });
       persistSavedTeams(list);
-      alert(`"${name.trim()}" takım şablonlarına kaydedildi.`);
+      showAppAlert(`"${name.trim()}" takım şablonlarına kaydedildi.`);
     };
 
     document.getElementById('saveEditTemplateBtn').onclick = () => {
       const name = (document.getElementById('tplNameInput').value || '').trim();
-      if (!name) { alert('Lütfen bir takım adı girin.'); return; }
+      if (!name) { showAppAlert('Lütfen bir takım adı girin.'); return; }
       const color = document.getElementById('tplColorInput').value;
       const list = loadSavedTeams();
       if (editingTemplateId) {

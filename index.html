@@ -1043,6 +1043,20 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="tacticalWarnModal">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-header">
+        <h2>Diziliş Uyarısı</h2>
+        <button class="icon-btn" id="closeTacticalWarnBtn" type="button" aria-label="Kapat">✕</button>
+      </div>
+      <div id="tacticalWarnList" style="display:flex; flex-direction:column; gap:8px; font-size:0.88rem; line-height:1.4; color:var(--text); margin:6px 0 12px;"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-secondary" id="tacticalWarnCancelBtn" type="button">İptal Et</button>
+        <button class="btn btn-primary" id="tacticalWarnContinueBtn" type="button">Devam Et</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const ACTIVE_MODE_KEY = 'voleybol_active_mode_v1';
     function getStorageKeyForMode(mode) {
@@ -2592,7 +2606,57 @@
 
     document.getElementById('closeSettings').onclick = () => modal.classList.remove('open');
 
-    document.getElementById('saveSettingsBtn').onclick = () => {
+    function getLineupWarnings(teamName, roster, lineup) {
+      const warnings = [];
+      const onCourt = lineup.slice(0, 6);
+      const getPos = (pid) => {
+        if (pid === null || pid === undefined) return '';
+        const p = roster.find(x => x.id === pid);
+        return p ? (p.position || '') : '';
+      };
+      const setters = [];
+      const opposites = [];
+      const middles = [];
+      onCourt.forEach((pid, idx) => {
+        const pos = getPos(pid);
+        if (pos === 'Pasör') setters.push(idx);
+        else if (pos === 'Pasör Çaprazı') opposites.push(idx);
+        else if (pos === 'Orta Oyuncu') middles.push(idx);
+      });
+      if (setters.length >= 1 && opposites.length >= 1) {
+        const isDiag = setters.some(s => opposites.some(o => (s + 3) % 6 === o));
+        if (!isDiag) {
+          warnings.push(`${teamName}: Pasör - Pasör Çaprazı oyuncularını çapraz konumda yerleştirmediniz.`);
+        }
+      }
+      if (middles.length === 2) {
+        if ((middles[0] + 3) % 6 !== middles[1]) {
+          warnings.push(`${teamName}: Orta oyuncuları çapraz konumda yerleştirmediniz.`);
+        }
+      }
+      return warnings;
+    }
+
+    const tacticalWarnModal = document.getElementById('tacticalWarnModal');
+    let pendingSaveFn = null;
+    document.getElementById('closeTacticalWarnBtn').onclick = () => {
+      pendingSaveFn = null;
+      tacticalWarnModal.classList.remove('open');
+    };
+    document.getElementById('tacticalWarnCancelBtn').onclick = () => {
+      pendingSaveFn = null;
+      tacticalWarnModal.classList.remove('open');
+    };
+    document.getElementById('tacticalWarnContinueBtn').onclick = () => {
+      tacticalWarnModal.classList.remove('open');
+      if (pendingSaveFn) {
+        const fn = pendingSaveFn;
+        pendingSaveFn = null;
+        fn();
+      }
+    };
+
+    function commitSaveSettings() {
       pushHistory();
       const chosenMode = document.getElementById('modeSelect').value;
       if (chosenMode !== state.mode) {
@@ -2623,6 +2687,26 @@
       render();
       modal.classList.remove('open');
       if (!checkMissingLiberoPartner('A')) checkMissingLiberoPartner('B');
+    }
+
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      const chosenMode = document.getElementById('modeSelect').value;
+      if (chosenMode === 'standard') {
+        const nameA = document.getElementById('inputNameA').value.trim() || state.teamA.name;
+        const nameB = document.getElementById('inputNameB').value.trim() || state.teamB.name;
+        const warnings = [
+          ...getLineupWarnings(nameA, editRosterA, editLineupA),
+          ...getLineupWarnings(nameB, editRosterB, editLineupB)
+        ];
+        if (warnings.length > 0) {
+          const listEl = document.getElementById('tacticalWarnList');
+          listEl.innerHTML = warnings.map(w => `<div style="background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:8px 10px;">⚠️ ${w}</div>`).join('');
+          pendingSaveFn = commitSaveSettings;
+          tacticalWarnModal.classList.add('open');
+          return;
+        }
+      }
+      commitSaveSettings();
     };
 
     const resetOptionsModal = document.getElementById('resetOptionsModal');

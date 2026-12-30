@@ -898,6 +898,55 @@
     .court .player {
       transform: none;
     }
+
+    /* HANGING ARENA SCOREBOARD CABLES + TRUE HORIZONTAL 3D COURT */
+    .top-bar {
+      position: relative;
+      padding-top: 10px;
+    }
+    .timer-box::before,
+    .timer-box::after {
+      content: '';
+      position: absolute;
+      top: -18px;
+      width: 4px;
+      height: 18px;
+      background: linear-gradient(90deg, #475569, #cbd5e1, #334155);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      pointer-events: none;
+    }
+    .timer-box::before { left: 22%; }
+    .timer-box::after { right: 22%; }
+
+    .court-3d-wrap {
+      perspective: 720px;
+      perspective-origin: 50% 40%;
+      width: 100%;
+      padding: 4px 6px 10px;
+      box-sizing: border-box;
+    }
+    .court {
+      transform: rotateX(30deg) scaleX(0.97) !important;
+      transform-origin: center bottom !important;
+      transform-style: preserve-3d !important;
+      border-bottom: 10px solid #0f172a !important;
+      box-shadow: 0 18px 34px rgba(0,0,0,0.78) !important;
+      margin: 0 !important;
+    }
+    .court-net {
+      transform: translateX(-50%) rotateX(-24deg) !important;
+      transform-origin: center bottom !important;
+      top: -22px !important;
+      bottom: 0 !important;
+      width: 14px !important;
+    }
+    .court .player {
+      transform: rotateX(-28deg) translateZ(14px) !important;
+      transform-origin: center bottom !important;
+    }
+    body.tablet-mode .court {
+      transform: rotateX(22deg) scaleX(0.98) !important;
+    }
   </style>
 </head>
 <body>
@@ -993,6 +1042,7 @@
     </section>
 
     <!-- 7. Court & Player Badges -->
+    <div class="court-3d-wrap">
     <section class="court">
       <div class="court-net" aria-hidden="true"></div>
       <div class="court-half a" id="courtA">
@@ -1004,6 +1054,7 @@
         <div class="bench-row" id="benchB" style="display:none;"></div>
       </div>
     </section>
+    </div>
     <div class="court-hint">Oyuncu değişikliği için simgeye <b>bir defa dokunun</b></div>
   </main>
 

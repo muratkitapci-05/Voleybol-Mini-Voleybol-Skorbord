@@ -1190,7 +1190,7 @@
       mode: 'standard',
       teamA: {
         name: '1. Takım',
-        color: '#059669',
+        color: '#334155',
         score: 0,
         sets: 0,
         timeouts: 0,
@@ -2307,7 +2307,7 @@
       canvas.height = height;
       const ctx = canvas.getContext('2d');
 
-      const aBg = state.teamA.color || '#059669';
+      const aBg = state.teamA.color || '#334155';
       const bBg = state.teamB.color || '#e11d48';
       const aFg = isLightColor(aBg) ? '#111827' : '#ffffff';
       const bFg = isLightColor(bBg) ? '#111827' : '#ffffff';
@@ -3045,9 +3045,9 @@
       if (targetKey === 'A') {
         editRosterA = clonedRoster;
         document.getElementById('inputNameA').value = tpl.name || '1. Takım';
-        document.getElementById('inputColorA').value = tpl.color || '#059669';
+        document.getElementById('inputColorA').value = tpl.color || '#334155';
         state.teamA.name = tpl.name || '1. Takım';
-        state.teamA.color = tpl.color || '#059669';
+        state.teamA.color = tpl.color || '#334155';
         state.teamA.roster = JSON.parse(JSON.stringify(clonedRoster));
       } else {
         editRosterB = clonedRoster;

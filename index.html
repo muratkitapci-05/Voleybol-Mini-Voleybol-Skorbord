@@ -2913,6 +2913,17 @@
       saveState();
       render();
       savedTeamsModal.classList.remove('open');
+      // Otomatik olarak Pozisyon Kağıdı sekmesini aç
+      activeLineupTeam = targetKey;
+      document.getElementById('lineupTabA').classList.toggle('active', targetKey === 'A');
+      document.getElementById('lineupTabB').classList.toggle('active', targetKey === 'B');
+      document.querySelectorAll('#settingsModal .tab-btn[data-tab]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === 'dizilis');
+      });
+      document.querySelectorAll('#settingsModal .tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'tab-dizilis');
+      });
+      renderLineupEditor();
     }
 
     function openTemplateEditor(tpl) {

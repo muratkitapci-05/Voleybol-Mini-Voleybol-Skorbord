@@ -1510,6 +1510,10 @@
           btn.onclick = () => {
             const onCourtCount = state.mode === 'mini' ? 4 : 6;
             if (state.mode === 'standard' && isLiberoPlayer(cand) && courtIdx < onCourtCount) {
+              if (state.serving === teamKey && courtIdx === 0) {
+                alert('Libero servis kullanamaz.');
+                return;
+              }
               const onCourtIds = team.lineup.slice(0, onCourtCount);
               const otherLiberoOnCourt = onCourtIds.some(pid => pid !== currentPid && isLiberoPlayer(getPlayer(team, pid)));
               if (otherLiberoOnCourt) {

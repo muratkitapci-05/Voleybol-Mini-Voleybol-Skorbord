@@ -1001,7 +1001,11 @@
           <button class="tab-btn active" id="rosterTabA" type="button">1. Takım</button>
           <button class="tab-btn" id="rosterTabB" type="button">2. Takım</button>
         </div>
-        <div class="hint">Varsayılan olarak 1'den 12'ye kadar numaralıdır. Forma numarasını ve oyuncu adını düzenleyebilirsiniz.</div>
+        <div style="display:flex; gap:6px; margin:6px 0;">
+          <button class="btn btn-secondary" id="loadFromTemplatesBtn" type="button" style="flex:1; padding:7px 8px; font-size:0.78rem;">Şablondan Yükle</button>
+          <button class="btn btn-primary" id="saveAsTemplateBtn" type="button" style="flex:1; padding:7px 8px; font-size:0.78rem;">Şablon Olarak Kaydet</button>
+        </div>
+        <div class="hint">Maç gününe özel yaptığınız değişiklikler kayıtlı ana şablonu bozmaz.</div>
         <div class="roster-table" id="rosterEditor"></div>
       </div>
 
@@ -1017,6 +1021,7 @@
 
       <div style="display:flex; gap:8px; justify-content:space-between; margin-top:4px;">
         <button class="btn btn-secondary" id="openHistoryBtn" type="button">Geçmiş</button>
+        <button class="btn btn-secondary" id="openSavedTeamsBtn" type="button">Takımlarım</button>
         <button class="btn btn-danger" id="resetMatchBtn" type="button">Sıfırla</button>
         <button class="btn btn-primary" id="saveSettingsBtn" type="button">Kaydet</button>
       </div>
@@ -1053,6 +1058,44 @@
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button class="btn btn-secondary" id="tacticalWarnCancelBtn" type="button">İptal Et</button>
         <button class="btn btn-primary" id="tacticalWarnContinueBtn" type="button">Devam Et</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="savedTeamsModal">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h2>Kayıtlı Takımlar</h2>
+        <button class="icon-btn" id="closeSavedTeamsBtn" type="button" aria-label="Kapat">✕</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <span class="hint" style="margin:0;">Sınırsız takım şablonu kaydedip maça aktarabilirsiniz.</span>
+        <button class="btn btn-primary" id="addNewTemplateBtn" type="button" style="padding:7px 10px; font-size:0.78rem; white-space:nowrap;">+ Yeni Takım</button>
+      </div>
+      <div id="savedTeamsList" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="editTemplateModal">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 id="editTemplateTitle">Takım Şablonunu Düzenle</h2>
+        <button class="icon-btn" id="closeEditTemplateBtn" type="button" aria-label="Kapat">✕</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div class="field">
+          <label for="tplNameInput">Takım Adı</label>
+          <input type="text" id="tplNameInput" placeholder="Örn: A Spor" />
+        </div>
+        <div class="field">
+          <label for="tplColorInput">Takım Rengi</label>
+          <input type="color" id="tplColorInput" value="#2563eb" style="width:100%; height:36px; border:none; border-radius:8px; background:transparent; cursor:pointer;" />
+        </div>
+      </div>
+      <div class="roster-table" id="tplRosterEditor" style="max-height:280px;"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+        <button class="btn btn-secondary" id="cancelEditTemplateBtn" type="button">İptal</button>
+        <button class="btn btn-primary" id="saveEditTemplateBtn" type="button">Şablonu Kaydet</button>
       </div>
     </div>
   </div>
@@ -2824,6 +2867,203 @@
     }
 
     render();
+
+    // SAVED TEAMS / ROSTER TEMPLATES
+    const SAVED_TEAMS_KEY = 'voleybol_kayitli_takimlar_v1';
+    function loadSavedTeams() {
+      try {
+        const raw = localStorage.getItem(SAVED_TEAMS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+    function persistSavedTeams(list) {
+      localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(list));
+    }
+
+    const savedTeamsModal = document.getElementById('savedTeamsModal');
+    const editTemplateModal = document.getElementById('editTemplateModal');
+    let editingTemplateId = null;
+    let editingTemplateRoster = [];
+
+    function applyTemplateToTeam(tpl, targetKey) {
+      const clonedRoster = JSON.parse(JSON.stringify(tpl.roster || createDefaultRoster()));
+      while (clonedRoster.length < 14) {
+        const nid = clonedRoster.length;
+        clonedRoster.push({ id: nid, num: String(nid + 1), name: '', surname: '', position: '' });
+      }
+      if (targetKey === 'A') {
+        editRosterA = clonedRoster;
+        document.getElementById('inputNameA').value = tpl.name || '1. Takım';
+        document.getElementById('inputColorA').value = tpl.color || '#a21caf';
+        state.teamA.name = tpl.name || '1. Takım';
+        state.teamA.color = tpl.color || '#a21caf';
+        state.teamA.roster = JSON.parse(JSON.stringify(clonedRoster));
+      } else {
+        editRosterB = clonedRoster;
+        document.getElementById('inputNameB').value = tpl.name || '2. Takım';
+        document.getElementById('inputColorB').value = tpl.color || '#d9f0ff';
+        state.teamB.name = tpl.name || '2. Takım';
+        state.teamB.color = tpl.color || '#d9f0ff';
+        state.teamB.roster = JSON.parse(JSON.stringify(clonedRoster));
+      }
+      activeRosterTeam = targetKey;
+      document.getElementById('rosterTabA').classList.toggle('active', targetKey === 'A');
+      document.getElementById('rosterTabB').classList.toggle('active', targetKey === 'B');
+      renderRosterEditor();
+      saveState();
+      render();
+      savedTeamsModal.classList.remove('open');
+    }
+
+    function openTemplateEditor(tpl) {
+      editingTemplateId = tpl ? tpl.id : null;
+      document.getElementById('editTemplateTitle').textContent = tpl ? 'Takım Şablonunu Düzenle' : 'Yeni Takım Şablonu';
+      document.getElementById('tplNameInput').value = tpl ? tpl.name : '';
+      document.getElementById('tplColorInput').value = tpl ? (tpl.color || '#2563eb') : '#2563eb';
+      editingTemplateRoster = tpl ? JSON.parse(JSON.stringify(tpl.roster || [])) : createDefaultRoster();
+      while (editingTemplateRoster.length < 14) {
+        const nid = editingTemplateRoster.length;
+        editingTemplateRoster.push({ id: nid, num: String(nid + 1), name: '', surname: '', position: '' });
+      }
+      const container = document.getElementById('tplRosterEditor');
+      container.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'roster-row roster-head';
+      head.style.fontSize = '0.68rem';
+      head.style.color = 'var(--muted)';
+      head.style.fontWeight = '700';
+      head.innerHTML = '<span>#</span><span>Forma No</span><span>İsim</span><span>Soyisim</span><span>Mevki</span>';
+      container.appendChild(head);
+
+      const positions = ['', 'Pasör', 'Pasör Çaprazı', 'Smaçör', 'Orta Oyuncu', 'Libero'];
+      editingTemplateRoster.slice(0, 14).forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'roster-row';
+        row.innerHTML = `<span class="roster-idx">${idx + 1}</span>`;
+        const numInput = document.createElement('input');
+        numInput.type = 'text'; numInput.value = p.num || ''; numInput.placeholder = 'No';
+        numInput.oninput = () => { p.num = numInput.value.trim(); };
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text'; nameInput.value = p.name || ''; nameInput.placeholder = 'İsim';
+        nameInput.oninput = () => { p.name = nameInput.value; };
+        const surnameInput = document.createElement('input');
+        surnameInput.type = 'text'; surnameInput.value = p.surname || ''; surnameInput.placeholder = 'Soyisim';
+        surnameInput.oninput = () => { p.surname = surnameInput.value; };
+        const posSelect = document.createElement('select');
+        positions.forEach(pos => {
+          const opt = document.createElement('option');
+          opt.value = pos; opt.textContent = pos || 'Mevki';
+          if ((p.position || '') === pos) opt.selected = true;
+          posSelect.appendChild(opt);
+        });
+        posSelect.onchange = () => { p.position = posSelect.value; };
+        row.appendChild(numInput);
+        row.appendChild(nameInput);
+        row.appendChild(surnameInput);
+        row.appendChild(posSelect);
+        container.appendChild(row);
+      });
+      editTemplateModal.classList.add('open');
+    }
+
+    function renderSavedTeamsList() {
+      const listEl = document.getElementById('savedTeamsList');
+      const teams = loadSavedTeams();
+      listEl.innerHTML = '';
+      if (!teams.length) {
+        listEl.innerHTML = '<div class="hint" style="text-align:center; padding:18px 8px;">Henüz kayıtlı takım yok. <b>+ Yeni Takım</b> veya Kadro sekmesindeki <b>Şablon Olarak Kaydet</b> butonuyla ekleyebilirsiniz.</div>';
+        return;
+      }
+      teams.forEach(tpl => {
+        const filledCount = (tpl.roster || []).filter(p => (p.name && p.name.trim()) || (p.surname && p.surname.trim())).length;
+        const card = document.createElement('div');
+        card.style.cssText = 'background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;';
+        const top = document.createElement('div');
+        top.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
+        top.innerHTML = `<div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <span style="width:16px; height:16px; border-radius:50%; background:${tpl.color || '#2563eb'}; border:1px solid rgba(255,255,255,0.4); flex-shrink:0;"></span>
+          <span style="font-weight:700; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tpl.name}</span>
+        </div>
+        <span class="hint" style="margin:0; white-space:nowrap;">${filledCount} isimli oyuncu</span>`;
+        card.appendChild(top);
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap;';
+        const btnA = document.createElement('button');
+        btnA.type = 'button'; btnA.className = 'btn btn-primary';
+        btnA.style.cssText = 'flex:1; padding:6px 8px; font-size:0.74rem;';
+        btnA.textContent = '1. Takıma Yükle';
+        btnA.onclick = () => applyTemplateToTeam(tpl, 'A');
+
+        const btnB = document.createElement('button');
+        btnB.type = 'button'; btnB.className = 'btn btn-primary';
+        btnB.style.cssText = 'flex:1; padding:6px 8px; font-size:0.74rem;';
+        btnB.textContent = '2. Takıma Yükle';
+        btnB.onclick = () => applyTemplateToTeam(tpl, 'B');
+
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button'; btnEdit.className = 'btn btn-secondary';
+        btnEdit.style.cssText = 'padding:6px 10px; font-size:0.74rem;';
+        btnEdit.textContent = 'Düzenle';
+        btnEdit.onclick = () => openTemplateEditor(tpl);
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button'; btnDel.className = 'btn btn-danger';
+        btnDel.style.cssText = 'padding:6px 10px; font-size:0.74rem;';
+        btnDel.textContent = 'Sil';
+        btnDel.onclick = () => {
+          if (!confirm(`"${tpl.name}" şablonu silinsin mi?`)) return;
+          const updated = loadSavedTeams().filter(x => x.id !== tpl.id);
+          persistSavedTeams(updated);
+          renderSavedTeamsList();
+        };
+
+        actions.appendChild(btnA);
+        actions.appendChild(btnB);
+        actions.appendChild(btnEdit);
+        actions.appendChild(btnDel);
+        card.appendChild(actions);
+        listEl.appendChild(card);
+      });
+    }
+
+    document.getElementById('openSavedTeamsBtn').onclick = () => { renderSavedTeamsList(); savedTeamsModal.classList.add('open'); };
+    document.getElementById('loadFromTemplatesBtn').onclick = () => { renderSavedTeamsList(); savedTeamsModal.classList.add('open'); };
+    document.getElementById('closeSavedTeamsBtn').onclick = () => savedTeamsModal.classList.remove('open');
+    document.getElementById('addNewTemplateBtn').onclick = () => openTemplateEditor(null);
+    document.getElementById('closeEditTemplateBtn').onclick = () => editTemplateModal.classList.remove('open');
+    document.getElementById('cancelEditTemplateBtn').onclick = () => editTemplateModal.classList.remove('open');
+
+    document.getElementById('saveAsTemplateBtn').onclick = () => {
+      const isA = activeRosterTeam === 'A';
+      const defaultName = (document.getElementById(isA ? 'inputNameA' : 'inputNameB').value || '').trim() || (isA ? '1. Takım' : '2. Takım');
+      const name = prompt('Bu kadro hangi takım adıyla kaydedilsin?', defaultName);
+      if (!name || !name.trim()) return;
+      const color = document.getElementById(isA ? 'inputColorA' : 'inputColorB').value;
+      const roster = JSON.parse(JSON.stringify(isA ? editRosterA : editRosterB));
+      const list = loadSavedTeams();
+      list.push({ id: 'tpl_' + Date.now(), name: name.trim(), color, roster });
+      persistSavedTeams(list);
+      alert(`"${name.trim()}" takım şablonlarına kaydedildi.`);
+    };
+
+    document.getElementById('saveEditTemplateBtn').onclick = () => {
+      const name = (document.getElementById('tplNameInput').value || '').trim();
+      if (!name) { alert('Lütfen bir takım adı girin.'); return; }
+      const color = document.getElementById('tplColorInput').value;
+      const list = loadSavedTeams();
+      if (editingTemplateId) {
+        const idx = list.findIndex(x => x.id === editingTemplateId);
+        if (idx !== -1) {
+          list[idx] = { id: editingTemplateId, name, color, roster: editingTemplateRoster };
+        }
+      } else {
+        list.push({ id: 'tpl_' + Date.now(), name, color, roster: editingTemplateRoster });
+      }
+      persistSavedTeams(list);
+      editTemplateModal.classList.remove('open');
+      renderSavedTeamsList();
+    };
   </script>
 </body>
 </html>
